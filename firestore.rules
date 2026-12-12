@@ -1,0 +1,419 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidMonthKey(key) {
+      return key is string && key.size() == 7 && key.matches('^20[2-3][0-9]-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^20[2-3][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'stream', 'targetGrade', 'theme', 'fontSize', 'language', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'avatar', 'school', 'stream', 'targetGrade',
+          'studyGoalMinutes', 'streakDays', 'studyMinutesToday', 'theme', 'fontSize',
+          'language', 'masteredCards', 'completedWarmups', 'completedLessons',
+          'progressResetEpoch', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500))
+        && (!('school' in data) || (data.school is string && data.school.size() <= 160))
+        && data.stream in ['science', 'social']
+        && data.targetGrade in ['A', 'B', 'C']
+        && (!('studyGoalMinutes' in data) || (data.studyGoalMinutes is int && data.studyGoalMinutes >= 10 && data.studyGoalMinutes <= 480))
+        && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650))
+        && (!('studyMinutesToday' in data) || (data.studyMinutesToday is int && data.studyMinutesToday >= 0 && data.studyMinutesToday <= 1440))
+        && data.theme in ['warm-latte', 'matcha-linen', 'midnight-mocha', 'deep-forest']
+        && data.fontSize in ['small', 'normal', 'large', 'xlarge']
+        && data.language in ['km', 'en']
+        && (!('masteredCards' in data) || (data.masteredCards is list && data.masteredCards.size() <= 500 && (data.masteredCards.size() == 0 || data.masteredCards[0] is string)))
+        && (!('completedWarmups' in data) || (data.completedWarmups is list && data.completedWarmups.size() <= 200 && (data.completedWarmups.size() == 0 || data.completedWarmups[0] is string)))
+        && (!('completedLessons' in data) || (data.completedLessons is list && data.completedLessons.size() <= 300 && (data.completedLessons.size() == 0 || data.completedLessons[0] is string)))
+        && (!('progressResetEpoch' in data) || (data.progressResetEpoch is string && data.progressResetEpoch.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamResult(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subjectId', 'subjectName', 'earnedPoints', 'totalPoints', 'scorePercent', 'baciiGrade', 'durationSeconds', 'monthKey', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'subjectId', 'subjectName', 'lessonIds', 'earnedPoints', 'totalPoints', 'scorePercent', 'baciiGrade', 'durationSeconds', 'monthKey', 'feedbackKm', 'feedbackEn', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 40
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && (!('lessonIds' in data) || (data.lessonIds is list && data.lessonIds.size() <= 50 && (data.lessonIds.size() == 0 || data.lessonIds[0] is string)))
+        && (data.earnedPoints is int || data.earnedPoints is float) && data.earnedPoints >= 0 && data.earnedPoints <= 500
+        && (data.totalPoints is int || data.totalPoints is float) && data.totalPoints > 0 && data.totalPoints <= 500
+        && (data.scorePercent is int || data.scorePercent is float) && data.scorePercent >= 0 && data.scorePercent <= 100
+        && data.baciiGrade in ['A', 'B', 'C', 'D', 'E', 'F']
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 18000
+        && isValidMonthKey(data.monthKey)
+        && (!('feedbackKm' in data) || (data.feedbackKm is string && data.feedbackKm.size() <= 1000))
+        && (!('feedbackEn' in data) || (data.feedbackEn is string && data.feedbackEn.size() <= 1000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchoolResult(data, userId, monthKey) {
+      return data.keys().hasAll(['ownerId', 'monthKey', 'monthLabel', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'monthKey', 'monthLabel', 'schoolScorePercent', 'notes', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidMonthKey(data.monthKey) && data.monthKey == monthKey
+        && data.monthLabel is string && data.monthLabel.size() >= 3 && data.monthLabel.size() <= 40
+        && (!('schoolScorePercent' in data) || ((data.schoolScorePercent is int || data.schoolScorePercent is float) && data.schoolScorePercent >= 0 && data.schoolScorePercent <= 100))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomLibraryFile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subjectId', 'title', 'fileName', 'fileSize', 'fileUrl', 'integrationMode', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'subjectId', 'title', 'fileName', 'mimeType', 'fileSize', 'fileUrl', 'integrationMode', 'targetLessonId', 'extractedSummary', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 100))
+        && data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 52428800
+        && data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000
+        && data.integrationMode in ['separate_lesson', 'merge_lesson', 'reference_only']
+        && (!('targetLessonId' in data) || (data.targetLessonId is string && data.targetLessonId.size() <= 128))
+        && (!('extractedSummary' in data) || (data.extractedSummary is string && data.extractedSummary.size() <= 4000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomStudyLesson(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subjectId', 'titleKm', 'titleEn', 'integrationMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'subjectId', 'titleKm', 'titleEn', 'sourceFileId', 'integrationMode', 'targetLessonId', 'notesKm', 'notesEn', 'formulas', 'exercises', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 40
+        && data.titleKm is string && data.titleKm.size() >= 1 && data.titleKm.size() <= 180
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 180
+        && (!('sourceFileId' in data) || (data.sourceFileId is string && data.sourceFileId.size() <= 128))
+        && data.integrationMode in ['separate_lesson', 'merge_lesson']
+        && (!('targetLessonId' in data) || (data.targetLessonId is string && data.targetLessonId.size() <= 128))
+        && (!('notesKm' in data) || (data.notesKm is string && data.notesKm.size() <= 8000))
+        && (!('notesEn' in data) || (data.notesEn is string && data.notesEn.size() <= 8000))
+        && (!('formulas' in data) || (data.formulas is list && data.formulas.size() <= 50 && (data.formulas.size() == 0 || data.formulas[0] is map)))
+        && (!('exercises' in data) || (data.exercises is list && data.exercises.size() <= 50 && (data.exercises.size() == 0 || data.exercises[0] is map)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWarmupSession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dayKey', 'dateKey', 'subjectId', 'correctCount', 'totalCount', 'completedAt'])
+        && data.keys().hasOnly(['ownerId', 'dayKey', 'dateKey', 'subjectId', 'selectedLessonIds', 'correctCount', 'totalCount', 'completedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.dayKey is string && data.dayKey.size() >= 3 && data.dayKey.size() <= 20
+        && isValidDateKey(data.dateKey)
+        && data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 40
+        && (!('selectedLessonIds' in data) || (data.selectedLessonIds is list && data.selectedLessonIds.size() <= 30 && (data.selectedLessonIds.size() == 0 || data.selectedLessonIds[0] is string)))
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 10
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 10
+        && data.completedAt is timestamp;
+    }
+
+    function isValidPersonalFormula(data, userId) {
+      return data.keys().hasAll(['ownerId', 'lessonId', 'subjectId', 'rawInput', 'nameKm', 'nameEn', 'latexExpression', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'lessonId', 'subjectId', 'rawInput', 'nameKm', 'nameEn',
+          'latexExpression', 'meaningKm', 'meaningEn', 'howItWorksKm', 'howItWorksEn',
+          'variables', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 128
+        && data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 40
+        && data.rawInput is string && data.rawInput.size() >= 1 && data.rawInput.size() <= 2000
+        && data.nameKm is string && data.nameKm.size() >= 1 && data.nameKm.size() <= 200
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 200
+        && data.latexExpression is string && data.latexExpression.size() >= 1 && data.latexExpression.size() <= 2000
+        && (!('meaningKm' in data) || (data.meaningKm is string && data.meaningKm.size() <= 1500))
+        && (!('meaningEn' in data) || (data.meaningEn is string && data.meaningEn.size() <= 1500))
+        && (!('howItWorksKm' in data) || (data.howItWorksKm is string && data.howItWorksKm.size() <= 1500))
+        && (!('howItWorksEn' in data) || (data.howItWorksEn is string && data.howItWorksEn.size() <= 1500))
+        && (!('variables' in data) || (data.variables is list && data.variables.size() <= 30 && (data.variables.size() == 0 || data.variables[0] is map)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedulePreference(data, userId) {
+      return data.keys().hasAll(['ownerId', 'normalWeekdays', 'schoolExamMode', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'normalWeekdays', 'schoolExamMode', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.normalWeekdays is map
+        && data.normalWeekdays.keys().hasOnly(['monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
+        && data.schoolExamMode is map
+        && data.schoolExamMode.keys().hasAll(['enabled', 'subjectId', 'lessonId', 'startTime', 'endTime'])
+        && data.schoolExamMode.keys().hasOnly(['enabled', 'subjectId', 'lessonId', 'startTime', 'endTime', 'note'])
+        && data.schoolExamMode.enabled is bool
+        && data.schoolExamMode.subjectId is string && data.schoolExamMode.subjectId.size() >= 2 && data.schoolExamMode.subjectId.size() <= 40
+        && data.schoolExamMode.lessonId is string && data.schoolExamMode.lessonId.size() >= 1 && data.schoolExamMode.lessonId.size() <= 128
+        && data.schoolExamMode.startTime is string && data.schoolExamMode.startTime.size() == 5
+        && data.schoolExamMode.endTime is string && data.schoolExamMode.endTime.size() == 5
+        && (!('note' in data.schoolExamMode) || (data.schoolExamMode.note is string && data.schoolExamMode.note.size() <= 300))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data, userId, dateKey) {
+      return data.keys().hasAll(['ownerId', 'dateKey', 'status', 'activeSeconds', 'requiredMinutes', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'dateKey', 'status', 'activeSeconds', 'requiredMinutes',
+          'nextSubjectCutoffTime', 'nextSubjectLabel', 'markedAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidDateKey(data.dateKey) && data.dateKey == dateKey
+        && data.status in ['present', 'absent', 'pending']
+        && data.activeSeconds is int && data.activeSeconds >= 0 && data.activeSeconds <= 86400
+        && data.requiredMinutes is int && data.requiredMinutes >= 1 && data.requiredMinutes <= 240
+        && (!('nextSubjectCutoffTime' in data) || (data.nextSubjectCutoffTime is string && data.nextSubjectCutoffTime.size() <= 20))
+        && (!('nextSubjectLabel' in data) || (data.nextSubjectLabel is string && data.nextSubjectLabel.size() <= 120))
+        && (!('markedAt' in data) || (data.markedAt is string && data.markedAt.size() <= 64))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExerciseHelperItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'exerciseText', 'subjectHint', 'essentialStepsKm', 'essentialStepsEn', 'finalAnswerKm', 'finalAnswerEn', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'exerciseText', 'subjectHint', 'detectedTopicKm', 'detectedTopicEn',
+          'essentialStepsKm', 'essentialStepsEn', 'finalAnswerKm', 'finalAnswerEn',
+          'sourceLessonTitle', 'graphSpec', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.exerciseText is string && data.exerciseText.size() >= 1 && data.exerciseText.size() <= 4000
+        && data.subjectHint is string && data.subjectHint.size() >= 2 && data.subjectHint.size() <= 40
+        && (!('detectedTopicKm' in data) || (data.detectedTopicKm is string && data.detectedTopicKm.size() <= 200))
+        && (!('detectedTopicEn' in data) || (data.detectedTopicEn is string && data.detectedTopicEn.size() <= 200))
+        && data.essentialStepsKm is list && data.essentialStepsKm.size() <= 20 && (data.essentialStepsKm.size() == 0 || data.essentialStepsKm[0] is string)
+        && data.essentialStepsEn is list && data.essentialStepsEn.size() <= 20 && (data.essentialStepsEn.size() == 0 || data.essentialStepsEn[0] is string)
+        && data.finalAnswerKm is string && data.finalAnswerKm.size() <= 1500
+        && data.finalAnswerEn is string && data.finalAnswerEn.size() <= 1500
+        && (!('sourceLessonTitle' in data) || (data.sourceLessonTitle is string && data.sourceLessonTitle.size() <= 200))
+        && (!('graphSpec' in data) || (
+          data.graphSpec is map
+          && data.graphSpec.keys().hasAll(['graphType', 'titleKm', 'titleEn', 'xLabel', 'yLabel', 'xMin', 'xMax', 'yMin', 'yMax'])
+          && data.graphSpec.keys().hasOnly([
+            'graphType', 'titleKm', 'titleEn', 'xLabel', 'yLabel',
+            'xMin', 'xMax', 'yMin', 'yMax',
+            'curves', 'asymptotes', 'segments', 'shadedPolygon', 'points'
+          ])
+          && data.graphSpec.graphType in ['function_2d', 'thermo_pv', 'polyline_2d']
+          && data.graphSpec.titleKm is string && data.graphSpec.titleKm.size() <= 300
+          && data.graphSpec.titleEn is string && data.graphSpec.titleEn.size() <= 300
+          && data.graphSpec.xLabel is string && data.graphSpec.xLabel.size() <= 80
+          && data.graphSpec.yLabel is string && data.graphSpec.yLabel.size() <= 80
+          && data.graphSpec.xMin is number
+          && data.graphSpec.xMax is number
+          && data.graphSpec.yMin is number
+          && data.graphSpec.yMax is number
+        ))
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'avatar', 'school', 'stream', 'targetGrade',
+          'studyGoalMinutes', 'streakDays', 'studyMinutesToday',
+          'theme', 'fontSize', 'language', 'masteredCards',
+          'completedWarmups', 'completedLessons', 'progressResetEpoch', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /examResults/{resultId} {
+        allow get: if isValidId(userId) && isValidId(resultId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(resultId)
+          && isOwner(userId)
+          && isValidExamResult(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(resultId) && isOwner(userId);
+      }
+
+      match /schoolResults/{monthKey} {
+        allow get: if isValidId(userId) && isValidMonthKey(monthKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidMonthKey(monthKey)
+          && isOwner(userId)
+          && isValidSchoolResult(incoming(), userId, monthKey)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidMonthKey(monthKey)
+          && isOwner(userId)
+          && isValidSchoolResult(incoming(), userId, monthKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().monthKey == existing().monthKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['schoolScorePercent', 'notes', 'monthLabel', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidMonthKey(monthKey) && isOwner(userId);
+      }
+
+      match /customFiles/{fileId} {
+        allow get: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(fileId)
+          && isOwner(userId)
+          && isValidCustomLibraryFile(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(fileId)
+          && isOwner(userId)
+          && isValidCustomLibraryFile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'integrationMode', 'targetLessonId', 'extractedSummary']);
+        allow delete: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+      }
+
+      match /customLessons/{lessonId} {
+        allow get: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidCustomStudyLesson(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidCustomStudyLesson(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['titleKm', 'titleEn', 'notesKm', 'notesEn', 'formulas', 'exercises', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+      }
+
+      match /warmupSessions/{warmupId} {
+        allow get: if isValidId(userId) && isValidId(warmupId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(warmupId)
+          && isOwner(userId)
+          && isValidWarmupSession(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().completedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /personalFormulas/{formulaId} {
+        allow get: if isValidId(userId) && isValidId(formulaId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(formulaId)
+          && isOwner(userId)
+          && isValidPersonalFormula(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(formulaId)
+          && isOwner(userId)
+          && isValidPersonalFormula(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().lessonId == existing().lessonId
+          && incoming().subjectId == existing().subjectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'rawInput', 'nameKm', 'nameEn', 'latexExpression',
+            'meaningKm', 'meaningEn', 'howItWorksKm', 'howItWorksEn',
+            'variables', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(formulaId) && isOwner(userId);
+      }
+
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isValidId(prefId)
+          && prefId == 'schedule'
+          && isOwner(userId)
+          && isValidSchedulePreference(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(prefId)
+          && prefId == 'schedule'
+          && isOwner(userId)
+          && isValidSchedulePreference(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['normalWeekdays', 'schoolExamMode', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /attendance/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidAttendanceRecord(incoming(), userId, dateKey)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidAttendanceRecord(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'activeSeconds', 'requiredMinutes',
+            'nextSubjectCutoffTime', 'nextSubjectLabel', 'markedAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+      }
+
+      match /helperItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidExerciseHelperItem(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+    }
+  }
+}

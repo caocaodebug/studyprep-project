@@ -1,0 +1,555 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-heading: 'Preahvihear', cursive, serif;
+    --font-body: 'Siemreap', 'Khmer OS Siemreap', 'Kantumruy Pro', sans-serif;
+    --font-english: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --base-font-size: 15.5px;
+
+    /* Medium-Bright 1: Golden Autumn Courtyard (Falling Autumn Leaves) */
+    --bg-canvas: #F1DFC4;
+    --bg-surface: rgba(255, 249, 238, 0.9);
+    --bg-surface-solid: #FFF9EE;
+    --bg-muted: rgba(242, 224, 194, 0.78);
+    --border-cozy: rgba(186, 134, 78, 0.34);
+    --text-primary: #2D1C10;
+    --text-secondary: #6F4E34;
+    --accent-primary: #BF5B17;
+    --accent-hover: #9C460D;
+    --accent-soft: rgba(217, 119, 6, 0.14);
+    --bubble-bg: rgba(255, 245, 227, 0.92);
+    --bubble-glow-1: rgba(217, 119, 6, 0.22);
+    --bubble-glow-2: rgba(180, 83, 9, 0.15);
+    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --tactile-lip: 0 3px 0 rgba(120, 53, 15, 0.28);
+    --elevation-soft: 0 14px 36px -14px rgba(84, 42, 12, 0.16), 0 4px 12px -4px rgba(84, 42, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    --elevation-lift: 0 22px 44px -14px rgba(84, 42, 12, 0.22), 0 8px 18px -6px rgba(84, 42, 12, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  html.theme-warm-latte {
+    --bg-canvas: #F1DFC4;
+    --bg-surface: rgba(255, 249, 238, 0.9);
+    --bg-surface-solid: #FFF9EE;
+    --bg-muted: rgba(242, 224, 194, 0.78);
+    --border-cozy: rgba(186, 134, 78, 0.34);
+    --text-primary: #2D1C10;
+    --text-secondary: #6F4E34;
+    --accent-primary: #BF5B17;
+    --accent-hover: #9C460D;
+    --accent-soft: rgba(217, 119, 6, 0.14);
+    --bubble-bg: rgba(255, 245, 227, 0.92);
+    --bubble-glow-1: rgba(217, 119, 6, 0.22);
+    --bubble-glow-2: rgba(180, 83, 9, 0.15);
+    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --tactile-lip: 0 3px 0 rgba(120, 53, 15, 0.28);
+    --elevation-soft: 0 14px 36px -14px rgba(84, 42, 12, 0.16), 0 4px 12px -4px rgba(84, 42, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    --elevation-lift: 0 22px 44px -14px rgba(84, 42, 12, 0.22), 0 8px 18px -6px rgba(84, 42, 12, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  /* Medium-Bright 2: Blossom Terrace (Sakura Petals & Mint Breeze) */
+  html.theme-matcha-linen {
+    --bg-canvas: #DDECE4;
+    --bg-surface: rgba(247, 252, 249, 0.9);
+    --bg-surface-solid: #F7FCF9;
+    --bg-muted: rgba(217, 236, 225, 0.78);
+    --border-cozy: rgba(84, 145, 114, 0.3);
+    --text-primary: #172B23;
+    --text-secondary: #48695B;
+    --accent-primary: #257D58;
+    --accent-hover: #1A6243;
+    --accent-soft: rgba(37, 125, 88, 0.13);
+    --bubble-bg: rgba(240, 250, 245, 0.92);
+    --bubble-glow-1: rgba(52, 168, 120, 0.18);
+    --bubble-glow-2: rgba(244, 114, 182, 0.14);
+    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    --tactile-lip: 0 3px 0 rgba(20, 83, 55, 0.26);
+    --elevation-soft: 0 14px 36px -14px rgba(18, 52, 36, 0.14), 0 4px 12px -4px rgba(18, 52, 36, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --elevation-lift: 0 22px 44px -14px rgba(18, 52, 36, 0.2), 0 8px 18px -6px rgba(18, 52, 36, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Dark 1: Starlit Lantern Loft (Twilight Plum + Floating Golden Lantern Sparks) */
+  html.theme-midnight-mocha {
+    --bg-canvas: #13101B;
+    --bg-surface: rgba(33, 27, 45, 0.88);
+    --bg-surface-solid: #211B2D;
+    --bg-muted: rgba(45, 37, 61, 0.82);
+    --border-cozy: rgba(154, 120, 184, 0.24);
+    --text-primary: #F6ECE1;
+    --text-secondary: #C5B6CF;
+    --accent-primary: #EAA34B;
+    --accent-hover: #D48D33;
+    --accent-soft: rgba(234, 163, 75, 0.16);
+    --bubble-bg: rgba(40, 32, 54, 0.9);
+    --bubble-glow-1: rgba(234, 163, 75, 0.16);
+    --bubble-glow-2: rgba(139, 92, 246, 0.14);
+    --inner-highlight: inset 0 1px 0 rgba(255, 236, 210, 0.12);
+    --tactile-lip: 0 3px 0 rgba(0, 0, 0, 0.45);
+    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 220, 0.1);
+    --elevation-lift: 0 24px 48px -14px rgba(0, 0, 0, 0.78), 0 8px 20px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 240, 220, 0.16);
+  }
+
+  /* Dark 2: Moonlit Firefly Forest (Deep Moss Teal + Bioluminescent Fireflies) */
+  html.theme-deep-forest {
+    --bg-canvas: #0C1614;
+    --bg-surface: rgba(22, 38, 34, 0.88);
+    --bg-surface-solid: #162622;
+    --bg-muted: rgba(31, 53, 47, 0.82);
+    --border-cozy: rgba(82, 183, 136, 0.24);
+    --text-primary: #E7F4EE;
+    --text-secondary: #A6C6B8;
+    --accent-primary: #4CC890;
+    --accent-hover: #36B07A;
+    --accent-soft: rgba(76, 200, 144, 0.16);
+    --bubble-bg: rgba(26, 46, 40, 0.9);
+    --bubble-glow-1: rgba(76, 200, 144, 0.15);
+    --bubble-glow-2: rgba(163, 230, 53, 0.1);
+    --inner-highlight: inset 0 1px 0 rgba(220, 255, 238, 0.11);
+    --tactile-lip: 0 3px 0 rgba(0, 0, 0, 0.48);
+    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(220, 255, 238, 0.09);
+    --elevation-lift: 0 24px 48px -14px rgba(0, 0, 0, 0.78), 0 8px 20px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(220, 255, 238, 0.15);
+  }
+
+  html {
+    font-size: var(--base-font-size);
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(ellipse 74% 52% at 10% 4%, var(--bubble-glow-1), transparent 72%),
+      radial-gradient(ellipse 62% 46% at 92% 16%, var(--bubble-glow-2), transparent 70%);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    line-height: 1.65;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+}
+
+.font-khmer-heading {
+  font-family: 'Preahvihear', cursive, serif;
+}
+
+.font-khmer-body {
+  font-family: 'Siemreap', 'Khmer OS Siemreap', 'Kantumruy Pro', sans-serif;
+}
+
+.font-english {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.theme-canvas {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+
+.theme-surface {
+  background-color: var(--bg-surface);
+  border-color: var(--border-cozy);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--elevation-soft);
+}
+
+.theme-muted {
+  background-color: var(--bg-muted);
+  border-color: var(--border-cozy);
+  box-shadow: var(--inner-highlight);
+}
+
+.theme-text-muted {
+  color: var(--text-secondary);
+}
+
+.theme-accent-bg {
+  background-color: var(--accent-primary);
+  box-shadow: var(--tactile-lip);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, box-shadow 0.16s ease;
+}
+
+.theme-accent-bg:hover {
+  background-color: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.theme-accent-bg:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.theme-accent-text {
+  color: var(--accent-primary);
+}
+
+.theme-accent-soft {
+  background-color: var(--accent-soft);
+}
+
+/* Cozy Game-Menu Surfaces, Lofty Bubble Geometry & Tactile Motion */
+.cozy-card {
+  border-radius: 2rem;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.lofty-elevation {
+  box-shadow: var(--elevation-soft);
+}
+
+.lofty-elevation:hover {
+  box-shadow: var(--elevation-lift);
+}
+
+.game-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-cozy);
+  border-radius: 2.1rem;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--elevation-soft);
+}
+
+.game-tile {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-cozy);
+  border-radius: 1.9rem;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--elevation-soft);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.game-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--elevation-lift);
+  border-color: var(--accent-primary);
+}
+
+.cozy-bubble {
+  border-radius: 2.2rem;
+}
+
+.bubble-callout {
+  background-color: var(--bubble-bg);
+  border: 1px solid var(--border-cozy);
+  border-radius: 1.55rem 1.85rem 1.55rem 1.35rem;
+  box-shadow: var(--elevation-soft);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.bubble-callout:hover {
+  transform: translateY(-2px);
+}
+
+/* Game-Menu Pop-In Effect */
+@keyframes game-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.955);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.game-pop-in {
+  animation: game-pop-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes game-modal-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.91);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.game-modal-pop {
+  animation: game-modal-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.ambient-orb {
+  will-change: transform;
+  animation: gentle-float 11s ease-in-out infinite;
+}
+
+.ambient-orb-delayed {
+  will-change: transform;
+  animation: gentle-float 14s ease-in-out 2.5s infinite;
+}
+
+/* Seasonal Atmosphere Particle Animations (Compositor-Only) */
+.atmosphere-particle {
+  position: absolute;
+  top: -8%;
+  will-change: transform, opacity;
+}
+
+@keyframes leaf-fall-sway-a {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(38px, 52vh, 0) rotate(145deg);
+    opacity: 0.78;
+  }
+  90% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-18px, 110vh, 0) rotate(290deg);
+    opacity: 0;
+  }
+}
+
+@keyframes leaf-fall-sway-b {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(20deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  55% {
+    transform: translate3d(-44px, 55vh, 0) rotate(-130deg);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(26px, 110vh, 0) rotate(-255deg);
+    opacity: 0;
+  }
+}
+
+@keyframes leaf-fall-sway-c {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(-15deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.78;
+  }
+  48% {
+    transform: translate3d(28px, 50vh, 0) rotate(110deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(-32px, 110vh, 0) rotate(235deg);
+    opacity: 0;
+  }
+}
+
+.leaf-fall-a { animation: leaf-fall-sway-a 14s linear infinite; }
+.leaf-fall-b { animation: leaf-fall-sway-b 16s linear infinite; }
+.leaf-fall-c { animation: leaf-fall-sway-c 15s linear infinite; }
+
+.petal-drift-a { animation: leaf-fall-sway-a 15s ease-in-out infinite; }
+.petal-drift-b { animation: leaf-fall-sway-b 17s ease-in-out infinite; }
+.petal-drift-c { animation: leaf-fall-sway-c 16s ease-in-out infinite; }
+
+.atmosphere-ember {
+  position: absolute;
+  bottom: -6%;
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+
+@keyframes ember-rise-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  65% {
+    transform: translate3d(26px, -65vh, 0) scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-14px, -108vh, 0) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-rise-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.65);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  60% {
+    transform: translate3d(-24px, -60vh, 0) scale(1.05);
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(18px, -108vh, 0) scale(0.4);
+    opacity: 0;
+  }
+}
+
+.ember-rise-a { animation: ember-rise-a 13s ease-in-out infinite; }
+.ember-rise-b { animation: ember-rise-b 15s ease-in-out infinite; }
+.ember-rise-c { animation: ember-rise-a 14s ease-in-out infinite; }
+
+.atmosphere-star {
+  position: absolute;
+  border-radius: 999px;
+  background-color: #FEF3C7;
+  box-shadow: 0 0 8px rgba(254, 243, 199, 0.75);
+  will-change: opacity, transform;
+  animation: star-twinkle 4.2s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.25);
+  }
+}
+
+.atmosphere-firefly {
+  position: absolute;
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+
+@keyframes firefly-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.25;
+  }
+  35% {
+    transform: translate3d(18px, -22px, 0) scale(1.18);
+    opacity: 0.9;
+  }
+  70% {
+    transform: translate3d(-14px, -10px, 0) scale(0.95);
+    opacity: 0.55;
+  }
+}
+
+@keyframes firefly-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.3;
+  }
+  45% {
+    transform: translate3d(-22px, -18px, 0) scale(1.2);
+    opacity: 0.88;
+  }
+  75% {
+    transform: translate3d(12px, 14px, 0) scale(0.85);
+    opacity: 0.45;
+  }
+}
+
+.firefly-float-a { animation: firefly-float-a 8s ease-in-out infinite; }
+.firefly-float-b { animation: firefly-float-b 9s ease-in-out infinite; }
+.firefly-float-c { animation: firefly-float-a 10s ease-in-out infinite; }
+
+@keyframes streak-flame-flicker {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-2deg);
+    filter: drop-shadow(0 2px 5px rgba(249, 115, 22, 0.35));
+  }
+  35% {
+    transform: translate3d(0, -1.5px, 0) scale(1.06, 1.1) rotate(2deg);
+    filter: drop-shadow(0 3px 8px rgba(245, 158, 11, 0.55));
+  }
+  70% {
+    transform: translate3d(0, -0.5px, 0) scale(0.97, 1.04) rotate(-1deg);
+    filter: drop-shadow(0 2px 6px rgba(234, 88, 12, 0.42));
+  }
+}
+
+.streak-flame-animated {
+  transform-origin: center bottom;
+  will-change: transform, filter;
+  animation: streak-flame-flicker 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .ambient-orb-delayed,
+  .streak-flame-animated,
+  .atmosphere-particle,
+  .atmosphere-ember,
+  .atmosphere-star,
+  .atmosphere-firefly,
+  .game-pop-in,
+  .game-modal-pop {
+    animation: none;
+  }
+  .bubble-callout:hover,
+  .cozy-card,
+  .game-tile:hover,
+  .theme-accent-bg:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Authentic Cambodian BACII A4 Printed Paper Sheet */
+.a4-paper-sheet {
+  width: 794px;
+  min-height: 1123px;
+  background-color: #FFFFFF;
+  color: #161616;
+  box-shadow: 0 22px 50px -12px rgba(15, 10, 5, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  padding: 46px 52px;
+  transform-origin: top center;
+}
+
+.a4-paper-sheet .katex {
+  color: #161616;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(150, 130, 110, 0.38);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(130, 110, 90, 0.6);
+}

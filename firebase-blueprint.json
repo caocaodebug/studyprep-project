@@ -1,0 +1,578 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Grade 12 student profile, cozy personalization settings, and study tracking metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "school": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "stream": {
+          "type": "string",
+          "enum": ["science", "social"]
+        },
+        "targetGrade": {
+          "type": "string",
+          "enum": ["A", "B", "C"]
+        },
+        "studyGoalMinutes": {
+          "type": "integer"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "studyMinutesToday": {
+          "type": "integer"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["warm-latte", "matcha-linen", "midnight-mocha", "deep-forest"]
+        },
+        "fontSize": {
+          "type": "string",
+          "enum": ["small", "normal", "large", "xlarge"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["km", "en"]
+        },
+        "masteredCards": {
+          "type": "array"
+        },
+        "completedWarmups": {
+          "type": "array"
+        },
+        "completedLessons": {
+          "type": "array"
+        },
+        "progressResetEpoch": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "stream", "targetGrade", "theme", "fontSize", "language", "createdAt", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Completed BACII simulated examination record for a subject.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "lessonIds": {
+          "type": "array"
+        },
+        "earnedPoints": {
+          "type": "number"
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "scorePercent": {
+          "type": "number"
+        },
+        "baciiGrade": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "E", "F"]
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^20[2-3][0-9]-(0[1-9]|1[0-2])$"
+        },
+        "feedbackKm": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "feedbackEn": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "subjectId", "subjectName", "earnedPoints", "totalPoints", "scorePercent", "baciiGrade", "durationSeconds", "monthKey", "createdAt"]
+    },
+    "SchoolResult": {
+      "title": "SchoolResult",
+      "description": "Monthly school score record (since Sep 2026) for comparison with studying scores.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^20[2-3][0-9]-(0[1-9]|1[0-2])$"
+        },
+        "monthLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "schoolScorePercent": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "monthKey", "monthLabel", "updatedAt"]
+    },
+    "CustomLibraryFile": {
+      "title": "CustomLibraryFile",
+      "description": "Additional study file uploaded by the user in the Library tab.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "fileSize": {
+          "type": "integer"
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "integrationMode": {
+          "type": "string",
+          "enum": ["separate_lesson", "merge_lesson", "reference_only"]
+        },
+        "targetLessonId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "extractedSummary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "subjectId", "title", "fileName", "fileSize", "fileUrl", "integrationMode", "createdAt"]
+    },
+    "CustomStudyLesson": {
+      "title": "CustomStudyLesson",
+      "description": "Separate or integrated Study lesson generated from user-uploaded Library materials.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "titleKm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "sourceFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "integrationMode": {
+          "type": "string",
+          "enum": ["separate_lesson", "merge_lesson"]
+        },
+        "targetLessonId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "notesKm": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "notesEn": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "formulas": {
+          "type": "array"
+        },
+        "exercises": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "subjectId", "titleKm", "titleEn", "integrationMode", "createdAt", "updatedAt"]
+    },
+    "WarmupSession": {
+      "title": "WarmupSession",
+      "description": "Completed 15-minute formula warm-up unlocking the scheduled Study session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^20[2-3][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "selectedLessonIds": {
+          "type": "array"
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "dayKey", "dateKey", "subjectId", "correctCount", "totalCount", "completedAt"]
+    },
+    "PersonalFormula": {
+      "title": "PersonalFormula",
+      "description": "Student-saved plain-text formula parsed into KaTeX with AI variables and explanation per lesson.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "rawInput": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "nameKm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "latexExpression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "meaningKm": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "meaningEn": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "howItWorksKm": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "howItWorksEn": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "variables": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "lessonId", "subjectId", "rawInput", "nameKm", "nameEn", "latexExpression", "createdAt", "updatedAt"]
+    },
+    "SchedulePreference": {
+      "title": "SchedulePreference",
+      "description": "Custom Normal Schedule Mode times/order and separate School Exam Mode focus settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "normalWeekdays": {
+          "type": "object"
+        },
+        "schoolExamMode": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "normalWeekdays", "schoolExamMode", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance-style streak record (present >= 30 mins before next scheduled subject, otherwise absent).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^20[2-3][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["present", "absent", "pending"]
+        },
+        "activeSeconds": {
+          "type": "integer"
+        },
+        "requiredMinutes": {
+          "type": "integer"
+        },
+        "nextSubjectCutoffTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nextSubjectLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "markedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "dateKey", "status", "activeSeconds", "requiredMinutes", "updatedAt"]
+    },
+    "ExerciseHelperItem": {
+      "title": "ExerciseHelperItem",
+      "description": "Saved standalone Exercise Helper entry (pasted or saved from lesson exercise generator).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "exerciseText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "subjectHint": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "detectedTopicKm": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "detectedTopicEn": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "essentialStepsKm": {
+          "type": "array"
+        },
+        "essentialStepsEn": {
+          "type": "array"
+        },
+        "finalAnswerKm": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "finalAnswerEn": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "sourceLessonTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "graphSpec": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "exerciseText", "subjectHint", "essentialStepsKm", "essentialStepsEn", "finalAnswerKm", "finalAnswerEn", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile, settings, themes, font size, and completion sets."
+    },
+    "/users/{userId}/examResults/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Permanent history of BACII practice & scheduled exams."
+    },
+    "/users/{userId}/schoolResults/{monthKey}": {
+      "schema": { "$ref": "#/entities/SchoolResult" },
+      "description": "Monthly school score records entered by the student."
+    },
+    "/users/{userId}/customFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/CustomLibraryFile" },
+      "description": "Metadata for uploaded additional Library resources."
+    },
+    "/users/{userId}/customLessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/CustomStudyLesson" },
+      "description": "Separate or merged lessons added from uploaded Library files."
+    },
+    "/users/{userId}/warmupSessions/{warmupId}": {
+      "schema": { "$ref": "#/entities/WarmupSession" },
+      "description": "Completed daily Warm-up records required to unlock Study sessions."
+    },
+    "/users/{userId}/personalFormulas/{formulaId}": {
+      "schema": { "$ref": "#/entities/PersonalFormula" },
+      "description": "Personal AI-rendered formulas saved individually per lesson."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/SchedulePreference" },
+      "description": "Persistent Normal Schedule Mode and School Exam Mode settings."
+    },
+    "/users/{userId}/attendance/{dateKey}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance-style streak records based on 30+ minutes presence."
+    },
+    "/users/{userId}/helperItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ExerciseHelperItem" },
+      "description": "Saved standalone Exercise Helper items and lesson-saved exercises."
+    }
+  }
+}

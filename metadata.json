@@ -1,0 +1,6 @@
+{
+  "name": "BACII Master - Grade 12 Learning Portal",
+  "description": "A cozy, modern Grade 12 educational sanctuary for BACII exam preparation and scholarship readiness with bilingual Khmer and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

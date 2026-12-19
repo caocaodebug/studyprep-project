@@ -191,10 +191,10 @@ export const PersonalFormulasCard: React.FC<Props> = ({
   };
 
   return (
-    <div className="theme-surface border cozy-card p-6 space-y-4 lofty-elevation">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
-          <BookmarkPlus className="w-5 h-5 theme-accent-text" />
+    <div className="ledger-card">
+      <div className="ledger-header flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-khmer-heading font-bold text-sm sm:text-base flex items-center gap-2">
+          <BookmarkPlus className="w-5 h-5" />
           <span>
             {language === 'km'
               ? 'បន្ថែមរូបមន្តផ្ទាល់ខ្លួន (ក្លាយជាស្លាយផ្លូវការក្នុងមេរៀននេះ)'
@@ -202,10 +202,12 @@ export const PersonalFormulasCard: React.FC<Props> = ({
           </span>
         </h3>
 
-        <span className="text-[11px] font-mono font-semibold px-3 py-1 rounded-full theme-accent-soft theme-accent-text tabular-nums">
+        <span className="text-[11px] font-mono font-semibold px-3 py-1 rounded-lg bg-white/15 tabular-nums">
           {lessonFormulas.length} {language === 'km' ? 'បានរក្សាទុក' : 'Saved'}
         </span>
       </div>
+
+      <div className="p-5 sm:p-6 space-y-4">
 
       {/* Plain-Text Input Composer */}
       <form onSubmit={handleUnderstandFormula} className="space-y-3">
@@ -561,6 +563,7 @@ export const PersonalFormulasCard: React.FC<Props> = ({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 };

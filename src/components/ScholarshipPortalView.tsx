@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Reveal } from './Reveal';
 import { MathText } from './MathText';
+import scholarshipHeroImg from '../assets/images/scholarship_portal_preview_1796825848371.jpg';
 import {
   Award,
   Sparkles,
@@ -357,12 +358,11 @@ export const ScholarshipPortalView: React.FC = () => {
       <Reveal className="game-panel overflow-hidden">
         <div className="relative h-44 sm:h-56 w-full">
           <img
-            src="/src/assets/images/scholarship_portal_preview_1796825848371.jpg"
+            src={scholarshipHeroImg}
             alt="Scholarship Sanctuary"
-            referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-black/35 to-black/45" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--ledger-header-bg)] via-black/40 to-black/50" />
           <div
             aria-hidden="true"
             className="absolute inset-0 opacity-45 mix-blend-soft-light"

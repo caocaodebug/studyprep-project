@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { applyAtmosphereVars, getSanctuaryPrefs } from '../utils/sanctuaryEffects';
 
 interface ParticleSpec {
   id: number;
@@ -103,7 +104,10 @@ export const ThemeAtmosphere: React.FC = () => {
   const { theme } = useApp();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  /* Slow mouse-parallax: orbs and aurora glide with the cursor (calm, lofty depth) */
+  useEffect(() => {
+    applyAtmosphereVars(getSanctuaryPrefs());
+  }, []);
+
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
@@ -133,6 +137,23 @@ export const ThemeAtmosphere: React.FC = () => {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
+      {/* Cool-Lofty-Mystery Horizon Mist Veils */}
+      <div
+        className="horizon-veil absolute -bottom-24 left-[-10%] right-[-10%] h-72 blur-3xl"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 65% at 50% 90%, var(--bubble-glow-1), var(--bubble-glow-2) 55%, transparent 80%)',
+        }}
+      />
+      <div
+        className="horizon-veil absolute bottom-12 left-[-5%] w-[55%] h-44 blur-3xl"
+        style={{
+          background:
+            'radial-gradient(ellipse at 35% 70%, var(--aurora-1), transparent 72%)',
+          opacity: 'calc(var(--mist-opacity, 0.72) * 0.16)',
+        }}
+      />
+
       {/* Soft organic loft glow blobs — parallax with the cursor */}
       <div
         className="absolute -top-28 -left-24 w-[26rem] h-[26rem] rounded-[44%_56%_62%_38%/48%_40%_60%_52%] opacity-70 blur-3xl ambient-orb"
@@ -149,7 +170,7 @@ export const ThemeAtmosphere: React.FC = () => {
         }}
       />
 
-      {/* Flowing aurora sky ribbons — the signature of every theme */}
+      {/* Flowing aurora sky ribbons */}
       <div
         className="absolute -top-40 left-[-10%] w-[70%] h-[34rem] aurora-ribbon-a opacity-55 blur-3xl"
         style={{
@@ -167,7 +188,7 @@ export const ThemeAtmosphere: React.FC = () => {
         }}
       />
 
-      {/* THEME 1 · Aurora Dawn — shimmering stardust snowfall + prism mist */}
+      {/* THEME 1 · Aurora Dawn */}
       {theme === 'aurora-dawn' && (
         <>
           <div
@@ -181,7 +202,7 @@ export const ThemeAtmosphere: React.FC = () => {
               style={{
                 left: `${dot.leftPercent}%`,
                 animationDelay: `${dot.delaySec}s`,
-                animationDuration: `${dot.durationSec}s`,
+                animationDuration: `calc(${dot.durationSec}s / var(--wind-speed, 1))`,
               }}
             >
               <svg
@@ -205,7 +226,7 @@ export const ThemeAtmosphere: React.FC = () => {
         </>
       )}
 
-      {/* THEME 2 · Blossom Dusk — soft petals + rising honey motes + warm sun glow */}
+      {/* THEME 2 · Blossom Dusk */}
       {theme === 'blossom-dusk' && (
         <>
           <div
@@ -219,7 +240,7 @@ export const ThemeAtmosphere: React.FC = () => {
               style={{
                 left: `${petal.leftPercent}%`,
                 animationDelay: `${petal.delaySec}s`,
-                animationDuration: `${petal.durationSec}s`,
+                animationDuration: `calc(${petal.durationSec}s / var(--wind-speed, 1))`,
               }}
             >
               <svg
@@ -254,14 +275,14 @@ export const ThemeAtmosphere: React.FC = () => {
                 backgroundColor: mote.color,
                 boxShadow: `0 0 10px 2px ${mote.color}`,
                 animationDelay: `${mote.delaySec}s`,
-                animationDuration: `${mote.durationSec}s`,
+                animationDuration: `calc(${mote.durationSec}s / var(--wind-speed, 1))`,
               }}
             />
           ))}
         </>
       )}
 
-      {/* THEME 3 · Midnight Nebula — constellation stars, shooting stars & nebula dust */}
+      {/* THEME 3 · Midnight Nebula */}
       {theme === 'midnight-nebula' && (
         <>
           {NEBULA_STARS.map((star) => (
@@ -277,18 +298,9 @@ export const ThemeAtmosphere: React.FC = () => {
               }}
             />
           ))}
-          <div
-            className="shooting-star"
-            style={{ top: '12%', left: '68%', animationDelay: '1.5s' }}
-          />
-          <div
-            className="shooting-star"
-            style={{ top: '34%', left: '92%', animationDelay: '5s', width: '80px' }}
-          />
-          <div
-            className="shooting-star"
-            style={{ top: '58%', left: '54%', animationDelay: '3.2s', width: '64px', opacity: 0.7 }}
-          />
+          <div className="shooting-star" style={{ top: '12%', left: '68%', animationDelay: '1.5s' }} />
+          <div className="shooting-star" style={{ top: '34%', left: '92%', animationDelay: '5s', width: '80px' }} />
+          <div className="shooting-star" style={{ top: '58%', left: '54%', animationDelay: '3.2s', width: '64px', opacity: 0.7 }} />
           {NEBULA_DUST.map((dot) => (
             <div
               key={dot.id}
@@ -296,7 +308,7 @@ export const ThemeAtmosphere: React.FC = () => {
               style={{
                 left: `${dot.leftPercent}%`,
                 animationDelay: `${dot.delaySec}s`,
-                animationDuration: `${dot.durationSec}s`,
+                animationDuration: `calc(${dot.durationSec}s / var(--wind-speed, 1))`,
               }}
             >
               <svg width={Math.round(14 * dot.scale)} height={Math.round(14 * dot.scale)} viewBox="0 0 24 24">
@@ -307,7 +319,7 @@ export const ThemeAtmosphere: React.FC = () => {
         </>
       )}
 
-      {/* THEME 4 · Emerald Tide — fireflies, glowing spores & moon halo */}
+      {/* THEME 4 · Emerald Tide */}
       {theme === 'emerald-tide' && (
         <>
           <div
@@ -330,7 +342,7 @@ export const ThemeAtmosphere: React.FC = () => {
                 backgroundColor: fly.color,
                 boxShadow: `0 0 12px 3px ${fly.color}`,
                 animationDelay: `${fly.delaySec}s`,
-                animationDuration: `${fly.durationSec}s`,
+                animationDuration: `calc(${fly.durationSec}s / var(--wind-speed, 1))`,
               }}
             />
           ))}
@@ -346,7 +358,7 @@ export const ThemeAtmosphere: React.FC = () => {
                 boxShadow: `0 0 12px 3px ${spore.color}`,
                 opacity: 0.55,
                 animationDelay: `${spore.delaySec}s`,
-                animationDuration: `${spore.durationSec}s`,
+                animationDuration: `calc(${spore.durationSec}s / var(--wind-speed, 1))`,
               }}
             />
           ))}

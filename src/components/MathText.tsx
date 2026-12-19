@@ -19,9 +19,12 @@ function recoverLatexControlChars(input: string): string {
   return input
     .replace(/\f(?=[a-zA-Z])/g, '\\f')
     .replace(/\x08(?=[a-zA-Z])/g, '\\b')
-    .replace(/\t(?=(?:ext|frac|dfrac|an|au|imes|heta|ilde|o(?:\b|[^a-zA-Z])|op|riangle))/g, '\\t')
+    .replace(
+      /\t(?=(?:ext(?![a-zA-Z])|frac(?![a-zA-Z])|dfrac(?![a-zA-Z])|an(?![a-zA-Z])|au(?![a-zA-Z])|imes(?![a-zA-Z])|heta(?![a-zA-Z])|ilde(?![a-zA-Z])|o(?=\s*(?:[=<>\\0-9a-zA-Z]|$))|op(?![a-zA-Z])|riangle(?![a-zA-Z])))/g,
+      '\\t'
+    )
     .replace(/\r(?=(?:ight|ho|angle|m))/g, '\\r')
-    .replace(/\n(?=(?:eq|abla|u(?:\b|[^a-zA-Z])|ot(?:\b|[^a-zA-Z])))/g, '\\n');
+    .replace(/\n(?=(?:eq(?![a-zA-Z])|abla(?![a-zA-Z])|u(?=\s*(?:[=<>∈\\]|$))|ot(?=\s*(?:[=<>∈\\]|$))))/g, '\\n');
 }
 
 /**
@@ -221,6 +224,83 @@ function wrapBareLatexSpans(input: string, placeholderPrefix: string): string {
 }
 
 /**
+ * Balanced-delimiter scanner for plain algebraic/physics/chemistry equations
+ * without LaTeX backslashes, such as `f(x) = (x^2 - 2x) / (x - 1)` or `pH = -log[H3O+]`.
+ */
+function wrapPlainEquations(input: string, placeholderPrefix: string): string {
+  const lhsStartRe =
+    /(?<![a-zA-Z0-9_$\\])(?:PV\s*=|pH\s*\+\s*pOH\s*=|pH\s*=|pOH\s*=|K_?[awbc]\s*=|W\s*=\s*-?P\s*Delta\s*V|E_?[cp]\s*=|\(u\s*v\)'\s*=|f'\([a-z]\)\s*=|f\([a-z]\)\s*=|i\^2\s*=|e\^\{?i\\?pi\}?\s*\+\s*1\s*=)/g;
+
+  let out = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = lhsStartRe.exec(input)) !== null) {
+    const start = match.index;
+    if (start < lastIndex) continue;
+
+    // Ensure match is not inside a protected placeholder
+    const recentChunk = input.slice(Math.max(0, start - 32), start);
+    if (recentChunk.includes(placeholderPrefix) && !recentChunk.includes('___')) {
+      continue;
+    }
+
+    let k = lhsStartRe.lastIndex;
+    let parenBal = 0;
+    let braceBal = 0;
+    let brackBal = 0;
+
+    while (k < input.length) {
+      if (input.startsWith(placeholderPrefix, k)) break;
+      const ch = input[k];
+      if (ch === '$' || ch === '\n' || ch === '។' || ch === ';' || ch === '?' || ch === '!') break;
+      if (ch >= '\u1780' && ch <= '\u17FF') break;
+
+      if (ch === '(') parenBal++;
+      else if (ch === ')') {
+        if (parenBal === 0) break;
+        parenBal--;
+      } else if (ch === '{') braceBal++;
+      else if (ch === '}') {
+        if (braceBal === 0) break;
+        braceBal--;
+      } else if (ch === '[') brackBal++;
+      else if (ch === ']') {
+        if (brackBal === 0) break;
+        brackBal--;
+      } else if (parenBal === 0 && braceBal === 0 && brackBal === 0) {
+        if (ch === ',' && (input[k + 1] === ' ' || k + 1 >= input.length)) break;
+        if (ch === '.' && (input[k + 1] === ' ' || k + 1 >= input.length || !/[0-9]/.test(input[k + 1]))) break;
+        if (ch === ' ') {
+          const prevNonWs = input.slice(0, k).trimEnd().slice(-1);
+          const after = input.slice(k + 1);
+          const nextNonWs = after.trimStart()[0] || '';
+          const allowBinarySpace = /[=+\-*/]/.test(prevNonWs) || /^[=+\-*/(0-9]/.test(nextNonWs);
+          if (!allowBinarySpace) break;
+          if (
+            /^[a-zA-Z]{2,}(?:\s|$|[.,;?!])/.test(after) &&
+            !/^(?:log10?|ln|sin|cos|tan|cot|sqrt|exp|Delta)\b/.test(after)
+          ) {
+            break;
+          }
+        }
+      }
+      k++;
+    }
+
+    const eqText = input.slice(start, k).trim();
+    if (eqText && !eqText.includes(placeholderPrefix) && parenBal === 0 && braceBal === 0 && brackBal === 0) {
+      out += input.slice(lastIndex, start) + `$${eqText}$`;
+      lastIndex = k;
+      lhsStartRe.lastIndex = k;
+    }
+  }
+
+  out += input.slice(lastIndex);
+  return out;
+}
+
+/**
  * Universal LaTeX/KaTeX normalizer:
  * 1. Sanitizes foreign characters (Hebrew, Arabic, Cyrillic) & triple/quadruple dollars
  * 2. Recovers JS corrupted backslashes (\f -> \frac, \t -> \text/\tan/\times, etc.)
@@ -310,15 +390,11 @@ export function normalizeMathInput(raw: string, block: boolean): string {
     });
 
     // 5b. Auto-wrap common algebraic/physics/chemistry equations without LaTeX backslashes
-    const eqRhs = '(?:[-+]?\\s*(?:log10?|ln|sin|cos|tan|sqrt|[0-9a-zA-Z_\\[\\](){}+\\-*/.^])+)';
-    const eqRegex = new RegExp(
-      `(?<![a-zA-Z0-9_$\\\\])((?:PV\\s*=\\s*nRT|pH\\s*\\+\\s*pOH\\s*=\\s*14|pH\\s*=\\s*${eqRhs}|pOH\\s*=\\s*${eqRhs}|K_?[awbc]\\s*=\\s*[0-9eE^+\\-*/.{}\\[\\]]+|W\\s*=\\s*-?P\\s*Delta\\s*V|E_?[cp]\\s*=\\s*${eqRhs}|\\(u\\s*v\\)'\\s*=\\s*${eqRhs}|f'\\([a-z]\\)\\s*=\\s*${eqRhs}|f\\([a-z]\\)\\s*=\\s*${eqRhs}|i\\^2\\s*=\\s*-?1|e\\^\\{?i\\\\?pi\\}?\\s*\\+\\s*1\\s*=\\s*0))(?=$|[\\s,។.;:!?()[\\]\\u1780-\\u17FF])`,
-      'g'
-    );
-    text = text.replace(eqRegex, (match) => {
+    text = wrapPlainEquations(text, placeholderPrefix);
+    text = text.replace(/(\$[^$\n]+?\$)/g, (match) => {
       if (match.includes(placeholderPrefix)) return match;
       const idx = protectedBlocks.length;
-      protectedBlocks.push(`$${match.trim()}$`);
+      protectedBlocks.push(match);
       return `${placeholderPrefix}${idx}___`;
     });
 
@@ -427,7 +503,13 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '', block 
   };
 
   if (block && !normalized.includes('$')) {
-    return <div className={className}>{renderLatex(normalized, true, 'block-raw')}</div>;
+    const looksMath =
+      !/[\u1780-\u17FF]/.test(normalized) &&
+      (KNOWN_LATEX_CMDS.test(normalized) || /[=^_{}\\]/.test(normalized));
+    if (looksMath) {
+      return <div className={className}>{renderLatex(normalized, true, 'block-raw')}</div>;
+    }
+    return <div className={className}>{normalized}</div>;
   }
 
   // Split by $$...$$ first, then by $...$

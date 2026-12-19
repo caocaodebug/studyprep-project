@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { MathText } from './MathText';
+import scholarshipHeroImg from '../assets/images/scholarship_portal_preview_1796825848371.jpg';
 import {
   Lock,
   Calendar,
@@ -56,31 +57,37 @@ export const ScholarshipPortalModal: React.FC = () => {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-2xl theme-surface border rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="relative h-48 sm:h-56 w-full overflow-hidden shrink-0">
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      onClick={() => setIsScholarshipModalOpen(false)}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="ledger-card w-full max-w-2xl shadow-2xl max-h-[92vh] flex flex-col game-modal-pop"
+      >
+        <div className="relative h-48 sm:h-52 w-full overflow-hidden shrink-0">
           <img
-            src="/src/assets/images/scholarship_portal_preview_1796825848371.jpg"
+            src={scholarshipHeroImg}
             alt="Scholarship Sanctuary"
-            referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-black/40 to-black/60" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--ledger-header-bg)] via-black/45 to-black/60" />
 
           <button
+            type="button"
             onClick={() => setIsScholarshipModalOpen(false)}
-            className="absolute top-4 right-4 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors"
+            className="absolute top-4 right-4 p-2 rounded-full bg-black/45 hover:bg-black/65 text-white backdrop-blur-md transition-colors"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
 
           <div className="absolute bottom-4 left-6 right-6 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="demo-chip text-[9px] font-bold px-2.5 py-1 rounded-full tracking-wider shadow-md">
-                ✦ DEMO
+                DEMO PREVIEW
               </span>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full theme-surface border theme-accent-text text-xs font-bold shadow-md">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full theme-surface border theme-accent-text text-xs font-bold shadow-md">
                 <Lock className="w-3.5 h-3.5" />
                 <span className="font-khmer-heading">{t.scholarshipLockedBadge}</span>
               </div>
@@ -89,13 +96,13 @@ export const ScholarshipPortalModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
+        <div className="p-6 sm:p-7 overflow-y-auto space-y-5">
           <div>
-            <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">{t.scholarshipTitle}</h2>
-            <p className="text-sm theme-text-muted mt-1 leading-relaxed">{t.scholarshipNotice}</p>
+            <h2 className="text-xl font-khmer-heading font-bold">{t.scholarshipTitle}</h2>
+            <p className="text-xs sm:text-sm theme-text-muted mt-1 leading-relaxed">{t.scholarshipNotice}</p>
           </div>
 
-          <div className="p-4 theme-muted border rounded-2xl flex items-center gap-3">
+          <div className="p-3.5 theme-muted border rounded-xl flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0">
               <Calendar className="w-5 h-5" />
             </div>
@@ -111,31 +118,31 @@ export const ScholarshipPortalModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold theme-text-muted uppercase tracking-wider">
-              <Globe2 className="w-4 h-4 theme-accent-text" />
+          <div className="border border-[var(--border-cozy)] rounded-xl overflow-hidden">
+            <div className="ledger-header py-2.5 px-4 flex items-center gap-2 text-xs font-semibold">
+              <Globe2 className="w-4 h-4" />
               <span>{language === 'km' ? 'កម្មវិធីដែលត្រៀមនឹងដាក់ឱ្យរៀន' : 'Upcoming Scholarship Programs'}</span>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="ledger-rows">
               {upcomingPrograms.map((p, i) => (
-                <div key={i} className="p-3.5 theme-muted border rounded-2xl space-y-1 text-xs">
-                  <div className="flex items-center justify-between font-semibold theme-accent-text">
-                    <span>{p.country}</span>
-                    <span className="text-[10px] opacity-75">Grade 12+</span>
+                <div key={i} className="ledger-row flex-col sm:flex-row sm:items-center items-start gap-1 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-bold font-khmer-heading">
+                      <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
+                    </div>
+                    <div className="text-[11px] theme-text-muted">
+                      <MathText text={p.examPrep} />
+                    </div>
                   </div>
-                  <div className="font-bold font-khmer-heading">
-                    <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
-                  </div>
-                  <div className="text-[11px] theme-text-muted"><MathText text={p.examPrep} /></div>
+                  <span className="text-[11px] font-semibold theme-accent-text shrink-0">{p.country}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="pt-2">
+          <div>
             {isSubscribed ? (
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center gap-3 text-xs text-emerald-800 dark:text-emerald-200">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-3 text-xs text-emerald-800 dark:text-emerald-200">
                 <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
                 <span>
                   {language === 'km'
@@ -167,14 +174,16 @@ export const ScholarshipPortalModal: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-4 border-t border-[var(--border-cozy)] flex items-center justify-between">
+          <div className="pt-3 border-t border-[var(--border-cozy)] flex items-center justify-between">
             <button
+              type="button"
               onClick={() => setIsScholarshipModalOpen(false)}
               className="text-xs theme-text-muted hover:underline"
             >
               {language === 'km' ? 'បិទបង្អួច' : 'Close'}
             </button>
             <button
+              type="button"
               onClick={() => {
                 setIsScholarshipModalOpen(false);
                 setCurrentPortal('scholarship');

@@ -56,9 +56,12 @@ function recoverLatexControlCharsServer(input: string): string {
   return input
     .replace(/\f(?=[a-zA-Z])/g, '\\f')
     .replace(/\x08(?=[a-zA-Z])/g, '\\b')
-    .replace(/\t(?=(?:ext|frac|dfrac|an|au|imes|heta|ilde|o(?:\b|[^a-zA-Z])|op|riangle))/g, '\\t')
+    .replace(
+      /\t(?=(?:ext(?![a-zA-Z])|frac(?![a-zA-Z])|dfrac(?![a-zA-Z])|an(?![a-zA-Z])|au(?![a-zA-Z])|imes(?![a-zA-Z])|heta(?![a-zA-Z])|ilde(?![a-zA-Z])|o(?=\s*(?:[=<>\\0-9a-zA-Z]|$))|op(?![a-zA-Z])|riangle(?![a-zA-Z])))/g,
+      '\\t'
+    )
     .replace(/\r(?=(?:ight|ho|angle|m))/g, '\\r')
-    .replace(/\n(?=(?:eq|abla|u(?:\b|[^a-zA-Z])|ot(?:\b|[^a-zA-Z])))/g, '\\n')
+    .replace(/\n(?=(?:eq(?![a-zA-Z])|abla(?![a-zA-Z])|u(?=\s*(?:[=<>∈\\]|$))|ot(?=\s*(?:[=<>∈\\]|$))))/g, '\\n')
     .replace(/\${3,}/g, '$$');
 }
 
@@ -98,7 +101,11 @@ function parseJsonSafe(rawText: string | undefined, fallbackMsg: string) {
       const firstBrace = repaired.indexOf('{');
       const lastBrace = repaired.lastIndexOf('}');
       if (firstBrace !== -1 && lastBrace > firstBrace) {
-        parsed = JSON.parse(repaired.slice(firstBrace, lastBrace + 1));
+        try {
+          parsed = JSON.parse(repaired.slice(firstBrace, lastBrace + 1));
+        } catch {
+          throw new Error(fallbackMsg);
+        }
       } else {
         throw new Error(fallbackMsg);
       }
@@ -121,7 +128,7 @@ const PRECISION_AND_KATEX_RULE = `CALCULATION, KATEX & LANGUAGE MANDATES:
    - Whenever an indivisible ratio $\\frac{a}{b}$ is converted into a raw decimal number (or Physics/Chemistry/Biology yields a decimal), compute it carefully and format with AT LEAST 2 DECIMAL PLACES ($X.nm$, e.g. $0.67$, $12.34$, $1.85$). Never drop decimals or miscalculate basic division.
 3. STRICT LANGUAGE PURITY (MANDATORY):
    - Output MUST BE strictly in Khmer (ភាសាខ្មែរ) and English/standard Latin characters.
-   - NEVER output any Hebrew characters (absolutely forbid "נפហ" or any letters from א to ת), Arabic, Russian/Cyrillic, or Chinese/CJK characters.
+   - NEVER output any Hebrew characters (absolutely forbid "נפח" or any letters from א to ת), Arabic, Russian/Cyrillic, or Chinese/CJK characters.
    - For volume in physical science, strictly use "Volume", "V", or "មាឌ". NEVER use foreign terms.`;
 
 function buildGraphSpecSchema() {
@@ -1090,9 +1097,9 @@ STRICT MANDATES:
 
 // 3. Exam Generator Revolution: Scans full selected lessons (overview, formulas, personal formulas, notes, tables)
 // Exact subject formats:
-// - biology / chemistry / physics: 5 exercises, each with 3-5 interconnected questions (75 pts; Physics & Chem include 1-2 graph questions)
+// - biology / chemistry / physics: 5 exercises, each with 3-5 interconnected questions (75 pts; no graphs)
 // - math: 8 exercises, each with 3-4 multi-stage questions (125 pts; includes 1-2 graph questions)
-// - khmer: ONLY ONE Discussion or Explanatory Essay prompt (100 pts, NO questions!)
+// - khmer: ONLY ONE Discussion or Explanatory Essay prompt (75 pts, NO questions!)
 // - english: Randomized written BACII exam grounded in selected lessons (50 pts)
 app.post('/api/ai/generate-exam', async (req, res) => {
   try {
@@ -1380,23 +1387,45 @@ UNIVERSAL RULES:
     }));
 
     const maxP2 = isMath ? 8 : isScience3 ? 5 : isKhmer ? 0 : 4;
-    let keptGraphsCount = 0;
-    const p2 = isKhmer
-      ? []
-      : rawP2.slice(0, maxP2).map((ex: any, idx: number) => {
-          const sanitized = allowExamGraphs ? sanitizeGraphSpec(ex.graphSpec) : undefined;
-          const cleanGraph = sanitized && keptGraphsCount < 2 ? sanitized : undefined;
-          if (cleanGraph) keptGraphsCount += 1;
-          return {
-            ...ex,
-            id: `p2-${idx + 1}`,
-            number: idx + 1,
-            ...(cleanGraph ? { graphSpec: cleanGraph } : { graphSpec: undefined }),
-            stages: Array.isArray(ex.stages)
-              ? (isMath ? ex.stages.slice(0, 4) : isScience3 ? ex.stages.slice(0, 5) : ex.stages.slice(0, 5))
-              : [],
-          };
-        });
+    const p2Slice: any[] = isKhmer ? [] : rawP2.slice(0, maxP2);
+    const graphPromptRe = /(?:graph|ក្រាប|សង់|sketch|curve|\(C_?f?\))/i;
+    const candidateGraphs: Array<{ sanitized: any; prefersGraph: boolean }> = p2Slice.map((ex: any) => {
+      const sanitized = allowExamGraphs ? sanitizeGraphSpec(ex.graphSpec) : undefined;
+      if (!sanitized) return { sanitized: undefined, prefersGraph: false };
+      const textBlob = [
+        ex.titleKm,
+        ex.titleEn,
+        ex.stemKm,
+        ex.stemEn,
+        ...(Array.isArray(ex.stages) ? ex.stages.flatMap((s: any) => [s?.promptKm, s?.promptEn]) : []),
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return { sanitized, prefersGraph: graphPromptRe.test(textBlob) };
+    });
+    const selectedGraphIndices = new Set<number>();
+    candidateGraphs.forEach((item: { sanitized: any; prefersGraph: boolean }, idx: number) => {
+      if (item.sanitized && item.prefersGraph && selectedGraphIndices.size < 2) {
+        selectedGraphIndices.add(idx);
+      }
+    });
+    candidateGraphs.forEach((item: { sanitized: any; prefersGraph: boolean }, idx: number) => {
+      if (item.sanitized && selectedGraphIndices.size < 2) {
+        selectedGraphIndices.add(idx);
+      }
+    });
+    const p2 = p2Slice.map((ex: any, idx: number) => {
+      const cleanGraph = selectedGraphIndices.has(idx) ? candidateGraphs[idx]?.sanitized : undefined;
+      return {
+        ...ex,
+        id: `p2-${idx + 1}`,
+        number: idx + 1,
+        ...(cleanGraph ? { graphSpec: cleanGraph } : { graphSpec: undefined }),
+        stages: Array.isArray(ex.stages)
+          ? (isMath ? ex.stages.slice(0, 4) : isScience3 ? ex.stages.slice(0, 5) : ex.stages.slice(0, 5))
+          : [],
+      };
+    });
 
     const khmerEssayObj =
       isKhmer && parsed.khmerEssay
@@ -1658,7 +1687,7 @@ STRICT STYLE & GRAPH RULES:
 
     const parsed = parseJsonSafe(response.text, 'Empty response from exercise helper.');
     const isMathTopic =
-      !/physics|រូប|chemistry|គីមី|thermo|isotherm|isobar|adiabatic|titration|kinetics|rlc|impedance/i.test(
+      !/physics|រូប|chemistry|គីមី|biology|ជីវ|khmer|ខ្មែរ|english|អង់គ្លេស|thermo|isotherm|isobar|adiabatic|titration|kinetics|rlc|impedance|adn|dna|arnm/i.test(
         `${exerciseText} ${subjectHint || ''} ${parsed.detectedTopicEn || ''}`
       );
     const cleanGraph = isMathTopic ? sanitizeGraphSpec(parsed.graphSpec) : undefined;
@@ -1726,7 +1755,7 @@ app.post('/api/library/upload', upload.single('file'), async (req, res) => {
         }
 
         parts.push({
-          text: `Extract structured Grade 12 study notes, formulas, and exercises from this uploaded ${subjectId} file ("${customTitle}"). Keep everything faithful to the uploaded file without inventing unstated formulas. Format all math, physics, or chemistry equations and expressions using KaTeX delimiters ($...$ inline or $$...$$ display).`,
+          text: `Extract structured Grade 12 study notes, formulas, and exercises from this uploaded ${subjectId} file ("${customTitle}"). Keep everything faithful to the uploaded file without inventing unstated formulas.\n\n${PRECISION_AND_KATEX_RULE}`,
         });
 
         const aiResp = await generateContentResilient(ai, {

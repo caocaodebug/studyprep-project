@@ -4,6 +4,14 @@ import { subjectsData } from '../data/curriculum';
 import { SubjectId } from '../types';
 import { MathText } from './MathText';
 import { Reveal } from './Reveal';
+import cozyHeroImg from '../assets/images/cozy_study_hero_1796825848011.jpg';
+import studySpotImg from '../assets/images/sanctuary_study_spot_1797657015312.jpg';
+import {
+  MOTTO_POOL,
+  getStudyIntention,
+  saveStudyIntention,
+  playSanctuaryChime,
+} from '../utils/sanctuaryEffects';
 import {
   GraduationCap,
   Award,
@@ -22,6 +30,9 @@ import {
   Coffee,
   Calendar,
   TrendingUp,
+  RefreshCw,
+  Pencil,
+  Check,
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
@@ -49,6 +60,10 @@ export const DashboardView: React.FC = () => {
     secs: 40,
   });
 
+  const [intentionState, setIntentionState] = useState(() => getStudyIntention());
+  const [isEditingIntention, setIsEditingIntention] = useState(false);
+  const [draftIntention, setDraftIntention] = useState(intentionState.text);
+
   useEffect(() => {
     const timer = setInterval(() => {
       setCountdown((prev) => {
@@ -62,10 +77,30 @@ export const DashboardView: React.FC = () => {
   }, []);
 
   const todayIdx = new Date().getDay();
-  const todaySchedule = effectiveWeeklySchedule.find((d) => d.dayIndex === todayIdx) || effectiveWeeklySchedule[1];
+  const todaySchedule =
+    effectiveWeeklySchedule.find((d) => d.dayIndex === todayIdx) || effectiveWeeklySchedule[1];
   const latestRecordedSchool = [...schoolResults]
     .reverse()
     .find((r) => r.schoolScorePercent !== null && r.schoolScorePercent !== undefined);
+
+  const activeMotto = MOTTO_POOL[intentionState.mottoIdx % MOTTO_POOL.length];
+
+  const handleCycleMotto = () => {
+    playSanctuaryChime('tick');
+    const nextIdx = (intentionState.mottoIdx + 1) % MOTTO_POOL.length;
+    setIntentionState((prev) => {
+      saveStudyIntention(prev.text, nextIdx);
+      return { ...prev, mottoIdx: nextIdx };
+    });
+  };
+
+  const handleSaveCustomIntention = () => {
+    const trimmed = draftIntention.trim();
+    saveStudyIntention(trimmed, intentionState.mottoIdx);
+    setIntentionState((prev) => ({ ...prev, text: trimmed }));
+    setIsEditingIntention(false);
+    playSanctuaryChime('tick');
+  };
 
   const getSubjectIcon = (iconName: string) => {
     switch (iconName) {
@@ -89,333 +124,403 @@ export const DashboardView: React.FC = () => {
   };
 
   const openSubjectInPortal = (subjectId: SubjectId) => {
+    playSanctuaryChime('tab');
     setSelectedSubjectId(subjectId);
     setBaciiTab('study');
     setCurrentPortal('bacii');
   };
 
   const handleFlashcardDrill = (subjectId: SubjectId) => {
+    playSanctuaryChime('tab');
     setSelectedSubjectId(subjectId);
     setCurrentPortal('flashcards');
   };
 
+  const presencePct = Math.min(
+    100,
+    Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100)
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-10">
-      {/* 1. Aurora Hub Welcome & Countdown Split */}
-      <Reveal className="game-panel overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text theme-accent-soft px-3 py-1 rounded-full">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{user.school || 'Grade 12 Scholar'}</span>
-                </div>
-
-                {/* Top-Right Compact Streak Mini-Bar */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBaciiTab('progress');
-                    setCurrentPortal('bacii');
-                  }}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl theme-muted border border-[var(--border-cozy)] shadow-xs hover:border-[var(--accent-primary)] hover:-translate-y-0.5 transition-all shrink-0"
-                  title={language === 'km' ? 'ថ្ងៃសិក្សាជាប់ៗគ្នា' : 'Daily Study Streak'}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-4 h-4 streak-flame-animated shrink-0"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12.6 2.2c.4 2.4-.7 4.2-2.2 5.7-1.4 1.4-2.4 2.8-2.4 4.8 0 1.2.5 2.3 1.3 3.1-.3-.8-.2-1.8.5-2.6.6-.7 1.4-1.3 1.7-2.4 1.1 1 1.9 2.3 1.9 3.9 0 .5-.1 1-.3 1.4 1.5-.8 2.6-2.4 2.6-4.4 0-3.1-2.1-5.8-3.1-9.5z"
-                      fill="#F97316"
-                    />
-                    <path
-                      d="M12 21.5c3.9 0 6.8-2.8 6.8-6.7 0-2.6-1.3-5.1-3.1-7.2.2 1.7-.4 3.2-1.4 4.2.1-1.9-.7-3.7-2.1-5-.3 1.6-1.4 2.7-2.4 3.7-1.3 1.3-2.6 2.7-2.6 5.2 0 3.3 2.2 5.8 4.8 5.8z"
-                      fill="#FB923C"
-                      opacity="0.9"
-                    />
-                    <path
-                      d="M12 20.5c1.9 0 3.3-1.4 3.3-3.3 0-1.6-1-2.8-2.1-3.7-.3 1-.9 1.6-1.6 2.2-.6.5-1.1 1.1-1.1 2 0 1.6 1 2.8 1.5 2.8z"
-                      fill="#FDE047"
-                    />
-                  </svg>
-                  <span className="text-xs font-semibold theme-text-muted">Streak</span>
-                  <span className="text-xs font-mono font-bold tabular-nums theme-accent-text">
-                    {user.streakDays}
-                  </span>
-                </button>
+      {/* 1. MODULAR SANCTUARY HERO & STEPPED COUNTDOWN LEDGER (Image #2 + Image #3) */}
+      <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left: Panoramic Welcome + KaTeX Study Intention Pin */}
+        <div className="lg:col-span-7 game-panel overflow-hidden flex flex-col justify-between">
+          <div className="p-6 sm:p-8 space-y-5 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{user.school || 'Grade 12 Scholar'}</span>
+                <span className="opacity-50">·</span>
+                <span className="theme-text-muted">
+                  {language === 'km'
+                    ? `ថ្ងៃ${todaySchedule.dayNameKm}`
+                    : todaySchedule.dayNameEn}
+                </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-khmer-heading font-bold leading-tight">
-                {t.welcomeBack}, <span className="aurora-text">{user.name}</span>!
-              </h1>
-
-              <p className="text-sm theme-text-muted leading-relaxed max-w-xl">
-                {language === 'km'
-                  ? `កាលវិភាគថ្ងៃ${todaySchedule.dayNameKm} ត្រៀមរួចរាល់`
-                  : `${todaySchedule.dayNameEn}'s study schedule is ready.`}
-              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setBaciiTab('progress');
+                  setCurrentPortal('bacii');
+                }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl theme-muted border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors"
+                title={language === 'km' ? 'ថ្ងៃសិក្សាជាប់ៗគ្នា' : 'Daily Study Streak'}
+              >
+                <Flame className="w-4 h-4 theme-accent-text streak-flame-animated" />
+                <span className="font-mono font-bold tabular-nums theme-accent-text">
+                  {user.streakDays}d
+                </span>
+              </button>
             </div>
 
-            {/* Countdown Strip */}
-            <div className="theme-muted border rounded-2xl p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs theme-text-muted">
-                <span className="font-semibold theme-accent-text flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4" />
-                  {t.baciiExamCountdown} (2026–2027)
+            <div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-khmer-heading font-bold leading-tight">
+                {t.welcomeBack}, <span className="aurora-text">{user.name}</span>
+              </h1>
+            </div>
+
+            {/* Interactive Inline Study Intention & KaTeX Motto Pin */}
+            <div className="theme-muted border rounded-2xl p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider theme-accent-text">
+                  {language === 'km' ? 'គោលដៅផ្ដោតអារម្មណ៍ថ្ងៃនេះ' : "Today's Focus Intention"}
                 </span>
-                <span className="font-mono text-[11px] theme-surface border px-2 py-0.5 rounded-md">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftIntention(intentionState.text);
+                      setIsEditingIntention((v) => !v);
+                    }}
+                    className="p-1.5 rounded-lg theme-surface border theme-text-muted hover:text-[var(--accent-primary)] transition-colors"
+                    title={language === 'km' ? 'កែគោលដៅថ្ងៃនេះ' : 'Edit study intention'}
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCycleMotto}
+                    className="p-1.5 rounded-lg theme-surface border theme-text-muted hover:text-[var(--accent-primary)] transition-colors"
+                    title={language === 'km' ? 'ប្ដូររូបមន្តលើកទឹកចិត្ត' : 'Cycle KaTeX motto'}
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {isEditingIntention ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={draftIntention}
+                    onChange={(e) => setDraftIntention(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveCustomIntention();
+                    }}
+                    placeholder={
+                      language === 'km'
+                        ? 'សរសេរគោលដៅសិក្សារបស់អ្នកថ្ងៃនេះ...'
+                        : 'Write your focus goal for today...'
+                    }
+                    className="flex-1 px-3 py-1.5 text-xs theme-surface border rounded-xl focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveCustomIntention}
+                    className="px-3 py-1.5 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Save</span>
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-sm theme-text-muted">
+                  {intentionState.text
+                    ? intentionState.text
+                    : language === 'km'
+                    ? activeMotto.km
+                    : activeMotto.en}
+                </p>
+              )}
+
+              <div className="text-sm sm:text-base font-semibold theme-accent-text pt-0.5 overflow-x-auto">
+                <MathText text={activeMotto.katex} />
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Corner Cozy Desk Spot Showcase Strip */}
+          <div className="relative h-40 sm:h-44 overflow-hidden border-t border-[var(--border-cozy)]">
+            <img
+              src={cozyHeroImg}
+              alt="Cozy Study Sanctuary Desk"
+              className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+            <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between text-white text-xs">
+              <span className="font-khmer-heading font-semibold drop-shadow">
+                {language === 'km'
+                  ? 'បន្ទប់រៀនត្រៀមប្រឡងបាក់ឌុប · MoEYS Grade 12'
+                  : 'Grade 12 Sanctuary · Focus & Mastery'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setBaciiTab('study');
+                  setCurrentPortal('bacii');
+                }}
+                className="circular-arrow-btn shadow-md"
+                aria-label="Open Study Tab"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Image #3 Stepped Exam Countdown & Presence Ledger */}
+        <div className="lg:col-span-5 ledger-card flex flex-col justify-between">
+          <div>
+            {/* Dark Crest Ledger Header */}
+            <div className="ledger-header space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold flex items-center gap-1.5 opacity-90">
+                  <Calendar className="w-4 h-4" />
+                  <span>{t.baciiExamCountdown}</span>
+                </span>
+                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-white/15">
                   Target Grade {user.targetGrade}
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="p-2 sm:p-3 rounded-xl theme-surface border hover:-translate-y-0.5 transition-transform">
-                  <span className="block text-xl sm:text-2xl font-mono font-bold tabular-nums">
-                    {countdown.days}
-                  </span>
-                  <span className="text-[10px] sm:text-xs theme-text-muted">{t.daysLeft}</span>
-                </div>
-                <div className="p-2 sm:p-3 rounded-xl theme-surface border hover:-translate-y-0.5 transition-transform">
-                  <span className="block text-xl sm:text-2xl font-mono font-bold tabular-nums">
-                    {countdown.hours}
-                  </span>
-                  <span className="text-[10px] sm:text-xs theme-text-muted">{t.hours}</span>
-                </div>
-                <div className="p-2 sm:p-3 rounded-xl theme-surface border hover:-translate-y-0.5 transition-transform">
-                  <span className="block text-xl sm:text-2xl font-mono font-bold tabular-nums">
-                    {countdown.mins}
-                  </span>
-                  <span className="text-[10px] sm:text-xs theme-text-muted">{t.minutes}</span>
-                </div>
-                <div className="p-2 sm:p-3 rounded-xl theme-surface border hover:-translate-y-0.5 transition-transform">
-                  <span className="block text-xl sm:text-2xl font-mono font-bold theme-accent-text tabular-nums">
-                    {countdown.secs}
-                  </span>
-                  <span className="text-[10px] sm:text-xs theme-text-muted">sec</span>
-                </div>
+              <div className="grid grid-cols-4 gap-2 text-center pt-1">
+                {[
+                  { val: countdown.days, label: t.daysLeft },
+                  { val: countdown.hours, label: t.hours },
+                  { val: countdown.mins, label: t.minutes },
+                  { val: countdown.secs, label: 'sec' },
+                ].map((unit, i) => (
+                  <div key={i} className="rounded-xl bg-white/10 py-2 px-1">
+                    <span className="block text-xl sm:text-2xl font-mono font-bold tabular-nums">
+                      {unit.val}
+                    </span>
+                    <span className="text-[10px] opacity-75 block">{unit.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Quick Metrics + Live Attendance Streak Bar */}
-            <div className="space-y-3 pt-1">
-              <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
-                <div className="flex items-center gap-2 theme-accent-text">
-                  <Flame className="w-4 h-4 streak-flame-animated" />
-                  <span>
-                    {user.streakDays} {t.studyStreak}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    {studyMinutesToday} / {user.studyGoalMinutes || 60} {t.minutesStudied}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 theme-text-muted">
-                  <TrendingUp className="w-4 h-4 theme-accent-text" />
-                  <span>
-                    {latestRecordedSchool
-                      ? `School: ${latestRecordedSchool.schoolScorePercent}%`
-                      : language === 'km'
-                      ? 'ពិន្ទុសាលា៖ —'
-                      : 'School: —'}{' '}
-                    · {examResults.length} {language === 'km' ? 'វិញ្ញាសា' : 'Exams'}
-                  </span>
-                </div>
+            {/* Hairline Divided Ledger Rows */}
+            <div className="ledger-rows text-xs">
+              <div className="ledger-row">
+                <span className="theme-text-muted flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{t.dailyGoal}</span>
+                </span>
+                <span className="font-mono font-bold tabular-nums">
+                  {studyMinutesToday} / {user.studyGoalMinutes || 60} {t.minutesStudied}
+                </span>
               </div>
 
-              {/* Attendance Presence Bar (> 30 min = Present before next subject) */}
-              <div className="theme-muted border rounded-2xl p-3.5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold flex items-center gap-1.5">
-                    <span
-                      className={`inline-block w-2 h-2 rounded-full ${
-                        todayAttendance.status === 'present' ? 'bg-emerald-500' : 'bg-amber-500'
-                      }`}
-                    />
+              <div className="ledger-row flex-col items-stretch gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">
                     {todayAttendance.status === 'present'
                       ? language === 'km'
-                        ? 'វត្តមានថ្ងៃនេះ៖ បានកត់ត្រាវត្តមាន (Present ✓)'
-                        : 'Today Attendance: Present (> 30 min completed ✓)'
+                        ? 'វត្តមានថ្ងៃនេះ៖ វត្តមាន (Present)'
+                        : 'Today Presence: Present'
                       : language === 'km'
-                      ? `វត្តមានថ្ងៃនេះ៖ ${Math.floor(activeSecondsToday / 60)}:${String(activeSecondsToday % 60).padStart(2, '0')} / 30:00`
-                      : `Today Presence: ${Math.floor(activeSecondsToday / 60)}:${String(activeSecondsToday % 60).padStart(2, '0')} / 30:00`}
+                      ? `វត្តមានថ្ងៃនេះ៖ ${Math.floor(activeSecondsToday / 60)}:${String(
+                          activeSecondsToday % 60
+                        ).padStart(2, '0')} / 30:00`
+                      : `Presence: ${Math.floor(activeSecondsToday / 60)}:${String(
+                          activeSecondsToday % 60
+                        ).padStart(2, '0')} / 30:00`}
                   </span>
-                  <span className="text-[11px] font-mono theme-text-muted">
+                  <span className="font-mono text-[11px] theme-text-muted">
                     {language === 'km'
-                      ? `មុនម៉ោងបន្ទាប់៖ ${nextSubjectCutoff.cutoffTimeStr}`
-                      : `Cutoff: ${nextSubjectCutoff.cutoffTimeStr}`}
+                      ? `មុនម៉ោង ${nextSubjectCutoff.cutoffTimeStr}`
+                      : `Cutoff ${nextSubjectCutoff.cutoffTimeStr}`}
                   </span>
                 </div>
-                <div className="h-2 rounded-full theme-surface overflow-hidden border border-[var(--border-cozy)]">
+                <div className="h-1.5 rounded-full theme-muted overflow-hidden">
                   <div
                     className={`progress-shimmer h-full rounded-full transition-all duration-500 ${
                       todayAttendance.status === 'present' ? 'bg-emerald-500' : 'theme-accent-bg'
                     }`}
-                    style={{
-                      width: `${Math.min(100, Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100))}%`,
-                    }}
+                    style={{ width: `${presencePct}%` }}
                   />
                 </div>
+              </div>
+
+              <div className="ledger-row">
+                <span className="theme-text-muted flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 theme-accent-text shrink-0" />
+                  <span>{language === 'km' ? 'ពិន្ទុប្រចាំខែសាលា' : 'School Score Record'}</span>
+                </span>
+                <span className="font-mono font-bold tabular-nums">
+                  {latestRecordedSchool ? `${latestRecordedSchool.schoolScorePercent}%` : '—'}
+                </span>
+              </div>
+
+              <div className="ledger-row">
+                <span className="theme-text-muted flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 theme-accent-text shrink-0" />
+                  <span>{language === 'km' ? 'វិញ្ញាសាសាកល្បង' : 'Mock Exams Saved'}</span>
+                </span>
+                <span className="font-mono font-bold tabular-nums">
+                  {examResults.length} {language === 'km' ? 'វិញ្ញាសា' : 'Exams'}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Right Hero Image Column */}
-          <div className="lg:col-span-5 h-64 sm:h-80 lg:h-full relative overflow-hidden">
-            <img
-              src="/src/assets/images/cozy_study_hero_1796825848011.jpg"
-              alt="Student Cozy Sanctuary Desk"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[var(--bg-surface)] via-transparent to-transparent opacity-70 lg:opacity-45" />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-40 mix-blend-soft-light"
-              style={{
-                background:
-                  'linear-gradient(135deg, var(--aurora-1), transparent 45%, var(--aurora-3))',
+          <div className="p-4 border-t border-[var(--border-cozy)] flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('tab');
+                setBaciiTab('study');
+                setCurrentPortal('bacii');
               }}
-            />
+              className="flex-1 py-2.5 px-4 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+            >
+              <span>{t.openBaciiPortal}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('tab');
+                setBaciiTab('progress');
+                setCurrentPortal('bacii');
+              }}
+              className="py-2.5 px-4 rounded-xl theme-muted border text-xs font-semibold"
+            >
+              {language === 'km' ? 'វឌ្ឍនភាព' : 'Progress'}
+            </button>
           </div>
         </div>
       </Reveal>
 
-      {/* 2. THE TWO MAIN PORTALS */}
+      {/* 2. STACKED HORIZONTAL RIBBON PORTAL BANNERS (Image #5 Structural Blueprint) */}
       <div className="space-y-4">
-        <Reveal>
+        <Reveal className="flex items-center justify-between gap-2">
           <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-            {language === 'km' ? 'Portal ចម្បងទាំងពីរ' : 'Student Portals'}
+            {language === 'km' ? 'ច្រកចូលផ្នែកសិក្សាសំខាន់ៗ' : 'Sanctuary Portals'}
           </h2>
+          <span className="text-xs theme-text-muted hidden sm:inline">
+            {language === 'km' ? 'ជ្រើសរើសបន្ទប់សិក្សា ឬសាកល្បង' : 'Direct portal ribbons'}
+          </span>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* PORTAL 1: BACII Preparation (Live) */}
+        <div className="space-y-3.5">
+          {/* Ribbon 1: Filled Accent Left Medallion -> BACII Portal */}
           <Reveal>
-            <div className="tilt-card game-tile sheen aurora-border border-2 border-[var(--accent-primary)] p-6 sm:p-8 flex flex-col justify-between space-y-6 h-full">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl theme-accent-bg flex items-center justify-center text-white shadow-sm">
-                    <GraduationCap className="w-6 h-6" />
-                  </div>
-                  <span className="text-xs font-semibold px-3 py-1 rounded-full theme-accent-soft theme-accent-text">
-                    ★ {language === 'km' ? 'Portal សកម្ម (Active)' : 'Active Core Portal'}
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('tab');
+                setBaciiTab('study');
+                setCurrentPortal('bacii');
+              }}
+              className="ribbon-banner ribbon-banner-notched ribbon-banner-filled w-full text-left group"
+            >
+              <div className="ribbon-medallion bg-black/25 text-white border border-white/25 group-hover:scale-105 transition-transform">
+                <GraduationCap className="w-6 h-6" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-khmer-heading font-bold text-base sm:text-lg truncate">
+                    {t.baciiPortalTitle}
+                  </span>
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/25">
+                    ACTIVE CORE
                   </span>
                 </div>
-
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-                    {t.baciiPortalTitle}
-                  </h3>
-                  <p className="text-xs sm:text-sm theme-text-muted mt-1.5 leading-relaxed">
-                    {t.baciiPortalSubtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                    <span>{language === 'km' ? 'កាលវិភាគ & វត្តមាន' : 'Schedule & Attendance'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                    <span>{language === 'km' ? 'មេរៀន និងរូបមន្ត KaTeX' : 'Structured KaTeX Lessons'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                    <span>{language === 'km' ? 'វិញ្ញាសា A4 អាច Zoom បាន' : 'Zoomable A4 Exam Sheets'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                    <span>{language === 'km' ? 'ប្រៀបធៀបលទ្ធផលសាលា' : 'School vs Study Analytics'}</span>
-                  </div>
-                </div>
+                <p className="text-xs opacity-90 truncate mt-0.5">
+                  {language === 'km'
+                    ? 'កាលវិភាគ · មេរៀន & រូបមន្ត KaTeX · ជំនួយការ AI · វិញ្ញាសា A4'
+                    : 'Weekly Schedule · KaTeX Study Slides · AI Helper · A4 Mock Exams'}
+                </p>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => {
-                    setBaciiTab('study');
-                    setCurrentPortal('bacii');
-                  }}
-                  className="magnetic sheen flex-1 py-3 px-4 theme-accent-bg text-white text-sm font-semibold rounded-2xl shadow-xs flex items-center justify-center gap-2"
-                >
-                  <span>{t.openBaciiPortal}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    setBaciiTab('progress');
-                    setCurrentPortal('bacii');
-                  }}
-                  className="py-3 px-4 theme-muted border text-xs font-semibold rounded-2xl hover:opacity-90 hover:-translate-y-0.5 transition-transform"
-                >
-                  {language === 'km' ? 'លទ្ធផល Progress' : 'Progress'}
-                </button>
-              </div>
-            </div>
+              <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </button>
           </Reveal>
 
-          {/* PORTAL 2: Scholarship Preparation (Demo Mockup) */}
-          <Reveal delayMs={90}>
-            <div className="tilt-card game-tile sheen p-6 sm:p-8 flex flex-col justify-between space-y-6 relative overflow-hidden h-full">
-              <div className="absolute top-4 right-4">
-                <span className="demo-chip text-[10px] font-bold px-2.5 py-1 rounded-full tracking-wider">
-                  ✦ DEMO
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-2xl theme-surface border flex items-center justify-center theme-accent-text">
-                  <Award className="w-6 h-6" />
+          {/* Ribbon 2: Dark Outline Right Medallion -> Scholarship Demo Portal */}
+          <Reveal delayMs={60}>
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('tab');
+                setCurrentPortal('scholarship');
+              }}
+              className="ribbon-banner ribbon-banner-notched ribbon-banner-outline w-full text-left group"
+            >
+              <ArrowRight className="w-5 h-5 shrink-0 rotate-180 opacity-60 hidden sm:block group-hover:-translate-x-1 transition-transform" />
+              <div className="flex-1 min-w-0 sm:text-right">
+                <div className="flex flex-wrap items-center sm:justify-end gap-2">
+                  <span className="demo-chip text-[9px] font-bold px-2 py-0.5 rounded-full">
+                    DEMO
+                  </span>
+                  <span className="font-khmer-heading font-bold text-base sm:text-lg truncate">
+                    {t.scholarshipTitle}
+                  </span>
                 </div>
-
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-                    <span className="aurora-text">{t.scholarshipTitle}</span>
-                  </h3>
-                  <p className="text-xs sm:text-sm theme-text-muted mt-1.5 leading-relaxed">
-                    {t.scholarshipSubtitle}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['Japan MEXT', 'China CSC', 'Korea GKS', 'UK Chevening', 'Fulbright'].map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2.5 py-0.5 theme-surface border rounded-lg text-[10px] font-semibold theme-accent-text hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={() => setCurrentPortal('scholarship')}
-                className="magnetic sheen w-full py-3.5 px-5 theme-accent-bg text-white text-sm font-semibold rounded-2xl flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>
+                <p className="text-xs opacity-80 truncate mt-0.5">
                   {language === 'km'
-                    ? 'ចូលមើល Portal គំរូ (Demo)'
-                    : 'Explore the Demo Portal'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+                    ? 'MEXT · CSC · GKS · Chevening · Fulbright · ផែនការ & តាមដានពាក្យ'
+                    : 'International programs, timeline roadmap & application tracker preview'}
+                </p>
+              </div>
+              <div className="ribbon-medallion theme-accent-soft theme-accent-text border border-[var(--accent-primary)]/40 group-hover:scale-105 transition-transform">
+                <Award className="w-6 h-6" />
+              </div>
+            </button>
+          </Reveal>
+
+          {/* Ribbon 3: Filled Accent Left Medallion -> Cozy Focus Lounge */}
+          <Reveal delayMs={120}>
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('tab');
+                setCurrentPortal('study-room');
+              }}
+              className="ribbon-banner ribbon-banner-notched ribbon-banner-filled w-full text-left group"
+            >
+              <div className="ribbon-medallion bg-black/25 text-white border border-white/25 group-hover:scale-105 transition-transform">
+                <Coffee className="w-6 h-6" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-khmer-heading font-bold text-base sm:text-lg truncate">
+                  {language === 'km'
+                    ? 'បន្ទប់ស្ងប់ស្ងាត់ Cozy Focus Sanctuary'
+                    : 'Cozy Focus Room & Breath Halo'}
+                </div>
+                <p className="text-xs opacity-90 truncate mt-0.5">
+                  {language === 'km'
+                    ? 'នាឡិកា Pomodoro ២៥នាទី · ដង្ហើមផ្ដោតអារម្មណ៍ · សំឡេងភ្លៀង & កាហ្វេ'
+                    : '25m Pomodoro timer · Breath Halo Curtain · Ambient soundscapes'}
+                </p>
+              </div>
+              <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </button>
           </Reveal>
         </div>
       </div>
 
-      {/* 3. All 6 Core Subject Cards */}
-      <div className="space-y-6">
-        <Reveal>
+      {/* 3. MODULAR 6 SUBJECT SHOWCASE GRID (Image #2 Blueprint) */}
+      <div className="space-y-5">
+        <Reveal className="flex items-center justify-between gap-3">
           <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">{t.subjectsTitle}</h2>
+          <span className="text-xs font-mono theme-text-muted">6 Core Subjects</span>
         </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -426,25 +531,26 @@ export const DashboardView: React.FC = () => {
             ).length;
             const progress = Math.min(
               100,
-              Math.round(((completedCount || subject.completedLessons) / Math.max(1, subject.totalLessons)) * 100)
+              Math.round(
+                ((completedCount || subject.completedLessons) / Math.max(1, subject.totalLessons)) *
+                  100
+              )
             );
 
             return (
-              <Reveal key={subject.id} delayMs={(idx % 3) * 80}>
-                <div className="tilt-card game-tile sheen p-6 flex flex-col justify-between space-y-4 h-full">
+              <Reveal key={subject.id} delayMs={(idx % 3) * 70}>
+                <div className="game-tile sheen p-6 flex flex-col justify-between space-y-4 h-full group">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                       <div
-                        className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform"
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xs shrink-0"
                         style={{ backgroundColor: subject.color }}
                       >
                         <Icon className="w-5 h-5" />
                       </div>
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-mono font-bold theme-muted border px-2.5 py-1 rounded-xl">
-                          {subject.examMinutes}m · {t.coefficient} {subject.coefficient}
-                        </span>
-                      </div>
+                      <span className="text-xs font-mono font-semibold theme-text-muted tabular-nums">
+                        {subject.examMinutes}m · {t.coefficient} {subject.coefficient}
+                      </span>
                     </div>
 
                     <div>
@@ -452,15 +558,20 @@ export const DashboardView: React.FC = () => {
                         <MathText text={language === 'km' ? subject.nameKm : subject.nameEn} />
                       </h3>
                       <p className="text-xs theme-text-muted mt-1 line-clamp-2 leading-relaxed">
-                        <MathText text={language === 'km' ? subject.descriptionKm : subject.descriptionEn} />
+                        <MathText
+                          text={language === 'km' ? subject.descriptionKm : subject.descriptionEn}
+                        />
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {(language === 'km' ? subject.highYieldTopicsKm : subject.highYieldTopicsEn)
                         .slice(0, 3)
                         .map((topic, i) => (
-                          <span key={i} className="text-[10px] px-2 py-0.5 rounded-lg theme-muted border hover:theme-accent-soft hover:theme-accent-text transition-colors">
+                          <span
+                            key={i}
+                            className="text-[10px] px-2 py-0.5 rounded-lg theme-muted border"
+                          >
                             <MathText text={topic} />
                           </span>
                         ))}
@@ -471,9 +582,9 @@ export const DashboardView: React.FC = () => {
                         <span>
                           {subject.totalLessons} {t.lessons}
                         </span>
-                        <span className="font-mono">{progress}%</span>
+                        <span className="font-mono font-bold tabular-nums">{progress}%</span>
                       </div>
-                      <div className="h-2 theme-muted rounded-full overflow-hidden">
+                      <div className="h-1.5 theme-muted rounded-full overflow-hidden">
                         <div
                           className="progress-shimmer h-full rounded-full transition-all duration-500"
                           style={{ width: `${progress}%`, backgroundColor: subject.color }}
@@ -482,20 +593,24 @@ export const DashboardView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-[var(--border-cozy)] flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[var(--border-cozy)] flex items-center justify-between gap-2">
                     <button
+                      type="button"
                       onClick={() => handleFlashcardDrill(subject.id)}
-                      className="flex-1 py-2 px-3 text-xs font-medium theme-muted border rounded-xl flex items-center justify-center gap-1.5 hover:opacity-90 hover:-translate-y-0.5 transition-transform"
+                      className="px-3 py-1.5 text-xs font-medium theme-muted border rounded-xl flex items-center gap-1.5 hover:border-[var(--accent-primary)] transition-colors"
                     >
                       <Layers className="w-3.5 h-3.5 theme-accent-text" />
                       <span>{t.decks}</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => openSubjectInPortal(subject.id)}
-                      className="flex-1 py-2 px-3 text-xs font-semibold text-white theme-accent-bg rounded-xl flex items-center justify-center gap-1.5 hover:-translate-y-0.5 transition-transform"
+                      className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text hover:opacity-85 transition-opacity"
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>{language === 'km' ? 'ចូលរៀន' : 'Study'}</span>
+                      <span>{language === 'km' ? 'ចូលរៀនមេរៀន' : 'Study Subject'}</span>
+                      <span className="circular-arrow-btn">
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -505,31 +620,44 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Cozy Focus Lounge Strip */}
-      <Reveal className="game-panel p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0">
-            <Coffee className="w-7 h-7" />
-          </div>
-          <div>
-            <h3 className="text-lg sm:text-xl font-khmer-heading font-bold">
-              {language === 'km' ? 'បន្ទប់ស្ងប់ស្ងាត់ Cozy Study Studio' : 'Cozy Ambient Study Lounge'}
-            </h3>
-            <p className="text-xs sm:text-sm theme-text-muted mt-0.5">
+      {/* 4. MODULAR SPOT ART SANCTUARY CORNER SHOWCASE (Image #2 Split Strip) */}
+      <Reveal className="game-panel overflow-hidden grid grid-cols-1 md:grid-cols-12 items-center">
+        <div className="md:col-span-4 h-44 md:h-full overflow-hidden">
+          <img
+            src={studySpotImg}
+            alt="Study Sanctuary Corner"
+            className="w-full h-full object-cover object-center"
+          />
+        </div>
+        <div className="md:col-span-8 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider theme-accent-text">
+              {language === 'km' ? 'ប្រព័ន្ធប័ណ្ណសិក្សាស្វ័យប្រវត្តិ' : 'Auto-Generated Recall Deck'}
+            </span>
+            <h3 className="text-lg font-khmer-heading font-bold">
               {language === 'km'
-                ? 'បើកសំឡេងភ្លៀង ឬកាហ្វេ និងនាឡិកា Pomodoro ២៥នាទី ដើម្បីផ្តោតអារម្មណ៍បានយូរ'
-                : 'Turn on ambient soundscapes and study with a focused 25-minute Pomodoro rhythm.'}
+                ? 'ទន្ទេញរូបមន្ត & និយមន័យពីមេរៀនដែលអ្នកបានរៀនរួច'
+                : 'Review Flashcards Generated From Studied Lessons'}
+            </h3>
+            <p className="text-xs theme-text-muted">
+              {language === 'km'
+                ? `បច្ចុប្បន្នអ្នកបានគូសមេរៀន «បានរៀនរួច» ចំនួន ${user.completedLessons.length} មេរៀន។`
+                : `You currently have ${user.completedLessons.length} completed lessons synced to your recall deck.`}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              playSanctuaryChime('tab');
+              setCurrentPortal('flashcards');
+            }}
+            className="px-5 py-2.5 rounded-xl theme-accent-bg text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start sm:self-auto"
+          >
+            <Layers className="w-4 h-4" />
+            <span>{t.navFlashcards}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
-
-        <button
-          onClick={() => setCurrentPortal('study-room')}
-          className="magnetic sheen px-6 py-3 theme-accent-bg text-white text-xs sm:text-sm font-semibold rounded-2xl shadow-xs flex items-center justify-center gap-2 self-start md:self-auto shrink-0"
-        >
-          <Coffee className="w-4 h-4" />
-          <span>{language === 'km' ? 'ចូលបន្ទប់ស្ងប់ស្ងាត់' : 'Enter Study Room'}</span>
-        </button>
       </Reveal>
     </div>
   );

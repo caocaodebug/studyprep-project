@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { playSanctuaryChime } from '../utils/sanctuaryEffects';
 import {
   GraduationCap,
   BookOpen,
@@ -12,13 +13,15 @@ import {
   LogIn,
   Flame,
   CheckCircle2,
+  Compass,
 } from 'lucide-react';
 
 interface NavbarProps {
   onOpenHubMenu?: () => void;
+  onOpenCompass?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu, onOpenCompass }) => {
   const {
     language,
     setLanguage,
@@ -45,6 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
   ];
 
   const handleNavClick = (id: string) => {
+    playSanctuaryChime('tab');
     setCurrentPortal(id as any);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -52,42 +56,42 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
 
   return (
     <header className="sticky top-0 z-40 w-full theme-surface border-b border-[var(--border-cozy)] transition-colors">
-      {/* Aurora hairline glow under the header */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[2px] opacity-70"
+        className="absolute inset-x-0 bottom-0 h-[1.5px] opacity-65"
         style={{
           background:
             'linear-gradient(90deg, transparent, var(--aurora-1), var(--aurora-2), var(--aurora-3), transparent)',
         }}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4 md:gap-8 h-16 sm:h-18">
+        <div className="flex items-center justify-between gap-3 md:gap-6 h-16">
           {/* Zone 1: Wordmark Brand */}
           <button
             onClick={() => {
+              playSanctuaryChime('tab');
               if (currentPortal === 'dashboard' && onOpenHubMenu) {
                 onOpenHubMenu();
               } else {
                 handleNavClick('dashboard');
               }
             }}
-            className="flex items-center gap-2.5 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-2xl p-1 shrink-0"
-            title={language === 'km' ? 'ផ្ទាំងដើម / បើកម៉ឺនុយហ្គេម' : 'Dashboard / Open Hub Menu'}
+            className="flex items-center gap-2.5 text-left group focus:outline-none rounded-2xl p-1 shrink-0"
+            title={language === 'km' ? 'ផ្ទាំងដើម / ម៉ឺនុយបន្ទប់សិក្សា' : 'Dashboard / Open Observatory Menu'}
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform shrink-0 bg-[#1B3553]">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-xs group-hover:scale-105 transition-transform shrink-0 bg-[#1B3553]">
               <img
                 src="/assets/aistudio/image_a533075e.png"
                 alt="Study Master"
                 className="w-full h-full object-cover"
               />
             </div>
-            <span className="text-lg sm:text-xl font-khmer-heading font-bold tracking-tight leading-none whitespace-nowrap">
+            <span className="text-lg font-khmer-heading font-bold tracking-tight leading-none whitespace-nowrap">
               <span className="aurora-text">{t.brandName}</span>
             </span>
           </button>
 
-          {/* Zone 2: Nav links with animated active pill + glow underline */}
+          {/* Zone 2: Clean 1-row Center Nav Links */}
           <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -96,13 +100,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative flex items-center gap-1.5 px-3 py-2 whitespace-nowrap shrink-0 rounded-2xl transition-all duration-200 ${
+                  className={`relative flex items-center gap-1.5 px-3 py-2 whitespace-nowrap shrink-0 rounded-xl transition-colors duration-200 ${
                     isActive
-                      ? 'theme-accent-soft theme-accent-text font-semibold shadow-[0_0_18px_-4px_var(--accent-soft)]'
-                      : 'theme-text-muted hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
+                      ? 'theme-accent-text font-semibold'
+                      : 'theme-text-muted hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]/60'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span className={language === 'km' ? 'font-khmer-heading text-sm' : 'font-english text-sm'}>
                     {item.label}
                   </span>
@@ -111,9 +115,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
                       DEMO
                     </span>
                   )}
-                  {/* Animated glow underline */}
                   <span
-                    className={`absolute left-3 right-3 -bottom-0.5 h-0.5 rounded-full origin-left transition-transform duration-300 ${
+                    className={`absolute left-3 right-3 -bottom-[1px] h-[2px] rounded-full origin-left transition-transform duration-300 ${
                       isActive ? 'scale-x-100' : 'scale-x-0'
                     }`}
                     style={{
@@ -125,15 +128,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
             })}
           </nav>
 
-          {/* Zone 3: Attendance Pill, Language, Settings & Google Login / Profile */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Zone 3: Compact Utility Cluster */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
+                playSanctuaryChime('tab');
                 setBaciiTab('progress');
                 setCurrentPortal('bacii');
               }}
-              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition-all whitespace-nowrap hover:-translate-y-0.5 ${
+              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition-all whitespace-nowrap ${
                 todayAttendance.status === 'present'
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                   : 'theme-muted theme-text-muted hover:border-[var(--accent-primary)]'
@@ -159,13 +163,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
               </span>
             </button>
 
-            <div className="flex items-center theme-muted p-1 rounded-xl border">
+            <div className="flex items-center theme-muted p-0.5 rounded-xl border">
               <button
                 onClick={() => setLanguage('km')}
                 className={`px-2 py-1 text-xs font-khmer-heading rounded-lg transition-all whitespace-nowrap ${
-                  language === 'km'
-                    ? 'theme-surface shadow-xs font-bold'
-                    : 'theme-text-muted'
+                  language === 'km' ? 'theme-surface shadow-xs font-bold' : 'theme-text-muted'
                 }`}
               >
                 ខ្មែរ
@@ -173,46 +175,59 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
               <button
                 onClick={() => setLanguage('en')}
                 className={`px-2 py-1 text-xs font-english rounded-lg transition-all whitespace-nowrap ${
-                  language === 'en'
-                    ? 'theme-surface shadow-xs font-bold'
-                    : 'theme-text-muted'
+                  language === 'en' ? 'theme-surface shadow-xs font-bold' : 'theme-text-muted'
                 }`}
               >
                 EN
               </button>
             </div>
 
+            {onOpenCompass && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  onOpenCompass();
+                }}
+                className="p-2 theme-text-muted hover:text-[var(--accent-primary)] theme-muted rounded-xl border transition-colors"
+                title={language === 'km' ? 'ត្រីវិស័យរូបមន្តរហ័ស' : 'Pocket Formula Compass'}
+                aria-label={language === 'km' ? 'ត្រីវិស័យរូបមន្តរហ័ស' : 'Pocket Formula Compass'}
+              >
+                <Compass className="w-4 h-4" />
+              </button>
+            )}
+
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 theme-text-muted hover:text-[var(--text-primary)] hover:rotate-45 theme-muted rounded-xl border transition-all duration-300"
+              className="p-2 theme-text-muted hover:text-[var(--text-primary)] theme-muted rounded-xl border transition-colors"
               title={t.navSettings}
               aria-label={t.navSettings}
             >
-              <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Settings className="w-4 h-4" />
             </button>
 
             {user.isLoggedIn ? (
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 theme-muted hover:opacity-90 hover:-translate-y-0.5 border rounded-2xl transition-all"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 theme-muted hover:opacity-90 border rounded-xl transition-all"
                 title={`${user.name} · ${user.email}`}
               >
                 <img
                   src={user.avatar}
                   alt={user.name}
                   referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded-full border border-white/40 object-cover"
+                  className="w-6 h-6 rounded-full border border-white/40 object-cover"
                 />
-                <span className="hidden sm:inline text-xs font-semibold max-w-[110px] truncate">
+                <span className="hidden sm:inline text-xs font-semibold max-w-[100px] truncate">
                   {user.name}
                 </span>
               </button>
             ) : (
               <button
                 onClick={() => setIsAuthModalOpen(true)}
-                className="magnetic sheen flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white theme-accent-bg rounded-xl shadow-xs transition-all whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white theme-accent-bg rounded-xl shadow-xs transition-all whitespace-nowrap"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t.signInWithGoogle}</span>
                 <span className="sm:hidden">Login</span>
               </button>
@@ -230,34 +245,32 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden theme-surface border-b border-[var(--border-cozy)] px-4 pt-3 pb-5 space-y-2 shadow-lg">
-          <div className="grid grid-cols-1 gap-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPortal === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition-all ${
-                    isActive ? 'theme-accent-soft theme-accent-text font-semibold translate-x-1' : 'theme-text-muted hover:translate-x-1'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className="w-5 h-5" />
-                    <span className={language === 'km' ? 'font-khmer-heading text-sm' : 'font-english text-sm'}>
-                      {item.label}
-                    </span>
-                  </div>
-                  {item.isDemo && (
-                    <span className="demo-chip text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">
-                      DEMO
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        <div className="lg:hidden theme-surface border-b border-[var(--border-cozy)] px-4 pt-3 pb-4 space-y-1.5 shadow-lg">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentPortal === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.id)}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition-colors ${
+                  isActive ? 'theme-accent-soft theme-accent-text font-semibold' : 'theme-text-muted'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Icon className="w-4 h-4" />
+                  <span className={language === 'km' ? 'font-khmer-heading text-sm' : 'font-english text-sm'}>
+                    {item.label}
+                  </span>
+                </div>
+                {item.isDemo && (
+                  <span className="demo-chip text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                    DEMO
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </header>

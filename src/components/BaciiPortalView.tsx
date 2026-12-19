@@ -6,6 +6,7 @@ import { ExerciseHelperTab } from './bacii/ExerciseHelperTab';
 import { ExamTab } from './bacii/ExamTab';
 import { ProgressTab } from './bacii/ProgressTab';
 import { SubjectId } from '../types';
+import { playSanctuaryChime } from '../utils/sanctuaryEffects';
 import {
   Calendar,
   BookOpen,
@@ -16,16 +17,16 @@ import {
 } from 'lucide-react';
 
 export const BaciiPortalView: React.FC = () => {
-  const { language, t, baciiTab, setBaciiTab, setSelectedSubjectId } = useApp();
+  const { language, t, baciiTab, setBaciiTab, setSelectedSubjectId, completedLessons } = useApp();
 
   const handleNavigateTab = (tab: BaciiSubTab, subjectId?: SubjectId) => {
+    playSanctuaryChime('tab');
     if (subjectId) {
       setSelectedSubjectId(subjectId);
     }
     setBaciiTab(tab);
   };
 
-  // Dedicated navigation order: Schedule -> Study -> Helper -> Exam -> Progress
   const tabs: Array<{
     id: BaciiSubTab;
     labelKm: string;
@@ -41,46 +42,52 @@ export const BaciiPortalView: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6">
-      {/* Compact BACII Portal Header */}
-      <div className="game-panel p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text theme-accent-soft px-3.5 py-1 rounded-full">
-            <Award className="w-3.5 h-3.5" />
-            <span>
-              {language === 'km'
-                ? 'Portal ត្រៀមបាក់ឌុប · ៦ មុខវិជ្ជាស្នូល'
-                : 'BACII Grade 12 Portal · 6 Core Subjects'}
-            </span>
+      {/* Stepped Ledger Crest + Sub-Navigation Dock */}
+      <div className="ledger-card">
+        <div className="ledger-header flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Award className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-khmer-heading font-bold truncate">
+                {t.baciiPortalTitle}
+              </h1>
+              <p className="text-[11px] opacity-80 truncate">
+                {language === 'km'
+                  ? `ថ្នាក់ទី១២ · ៦ មុខវិជ្ជា · បានរៀនរួច ${completedLessons.length} មេរៀន`
+                  : `Grade 12 Sanctuary · 6 Core Subjects · ${completedLessons.length} Lessons Completed`}
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-khmer-heading font-bold leading-tight">
-            <span className="aurora-text">{t.baciiPortalTitle}</span>
-          </h1>
+        </div>
+
+        <div className="p-2.5 flex items-center gap-1.5 overflow-x-auto bg-[var(--bg-surface)]">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = baciiTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setBaciiTab(tab.id);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 ${
+                  isActive
+                    ? 'theme-accent-bg text-white font-semibold shadow-sm'
+                    : 'theme-text-muted hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? '' : 'theme-accent-text'}`} />
+                <span>{language === 'km' ? tab.labelKm : tab.labelEn}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Portal Sub-Navigation Game Dock */}
-      <div className="game-panel p-2 flex items-center gap-1.5 overflow-x-auto">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = baciiTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setBaciiTab(tab.id)}
-              className={`relative px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 ${
-                isActive
-                  ? 'theme-accent-bg text-white font-semibold shadow-md -translate-y-0.5'
-                  : 'theme-text-muted hover:bg-[var(--bg-muted)] hover:-translate-y-0.5'
-              }`}
-            >
-              <Icon className={`w-4 h-4 ${isActive ? '' : 'theme-accent-text'}`} />
-              <span>{language === 'km' ? tab.labelKm : tab.labelEn}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Active Sub-Tab Body with Pop-in Transition */}
+      {/* Active Sub-Tab Body */}
       <div key={baciiTab} className="game-pop-in">
         {baciiTab === 'schedule' && <ScheduleOverviewTab onNavigateTab={handleNavigateTab} />}
         {baciiTab === 'study' && <StudyTab onNavigateTab={handleNavigateTab} />}

@@ -36,6 +36,14 @@ function buildSafeEvaluator(exprRaw: string): ((x: number) => number) | null {
     // Prevent double Math.Math.
     sanitized = sanitized.replace(/Math\.Math\./g, 'Math.');
 
+    // Support implicit multiplication (2x, 3(x+1), x(x-1), (x-1)(x+2), 2Math.exp(-x)) while protecting Math.log10(
+    sanitized = sanitized
+      .replace(/Math\.log10\(/g, '__LOG10__(')
+      .replace(/(\d)(?=\s*(?:x\b|\(|Math\.|__LOG10__))/g, '$1*')
+      .replace(/\bx(?=\s*(?:\(|Math\.|__LOG10__))/g, 'x*')
+      .replace(/\)(?=\s*(?:\(|x\b|Math\.|__LOG10__|\d))/g, ')*')
+      .replace(/__LOG10__\(/g, 'Math.log10(');
+
     // Strict whitelist: strip allowed tokens and check nothing dangerous remains
     const residual = sanitized
       .replace(/Math\.(log10|log|sin|cos|tan|abs|sqrt|exp|pow|floor|ceil|PI|E)/g, '')
@@ -235,15 +243,15 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
       aria-label={toPlainText(language === 'km' ? spec.titleKm : spec.titleEn)}
     >
       <div
-        className="w-full max-w-lg theme-surface border cozy-card p-5 space-y-3.5 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-lg ledger-card shadow-2xl game-modal-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Compact Mini Header */}
-        <div className="flex items-start justify-between gap-3">
+        {/* High-contrast Ledger Crest Header */}
+        <div className="ledger-header flex items-start justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold theme-accent-text">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold opacity-85">
               <LineChart className="w-3.5 h-3.5" />
-              <span>{language === 'km' ? 'ក្រាបបង្ហាញ (Graph Preview)' : 'Interactive Graph Preview'}</span>
+              <span>{language === 'km' ? 'ក្រាបបង្ហាញ (Math Graph Preview)' : 'Interactive Math Graph'}</span>
             </div>
             <h4 className="font-khmer-heading font-bold text-sm sm:text-base leading-snug">
               <MathText text={language === 'km' ? spec.titleKm : spec.titleEn} />
@@ -253,12 +261,14 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl theme-muted border theme-text-muted hover:text-[var(--text-primary)] shrink-0"
+            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors shrink-0"
             aria-label="Close graph modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        <div className="p-5 space-y-3.5">
 
         {/* Crisp SVG Coordinate Canvas */}
         <div className="rounded-2xl border border-[var(--border-cozy)] bg-white p-2.5 shadow-inner overflow-hidden">
@@ -448,7 +458,9 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                       fontWeight="600"
                       fill="#0F766E"
                     >
-                      {seg.label}
+                      {toPlainText(seg.label)
+                        .replace(/נפח/g, 'Volume')
+                        .replace(/[\u0590-\u05FF\u0600-\u06FF\u0400-\u04FF]/g, '')}
                     </text>
                   )}
                 </g>
@@ -472,7 +484,9 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                     fontWeight="700"
                     fill="#0F172A"
                   >
-                    {pt.label}
+                    {toPlainText(pt.label)
+                      .replace(/נפח/g, 'Volume')
+                      .replace(/[\u0590-\u05FF\u0600-\u06FF\u0400-\u04FF]/g, '')}
                   </text>
                 </g>
               );
@@ -525,7 +539,10 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               fontWeight="700"
               fill="#0F172A"
             >
-              {(spec.xLabel || 'x').replace(/נפח/g, 'x').replace(/[\u0590-\u05FF]/g, '').trim() || 'x'}
+              {toPlainText(spec.xLabel || 'x')
+                .replace(/נפח/g, 'x')
+                .replace(/[\u0590-\u05FF\u0600-\u06FF\u0400-\u04FF]/g, '')
+                .trim() || 'x'}
             </text>
             <text
               x={Math.max(10, yAxisPxX + 8)}
@@ -535,7 +552,10 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               fontWeight="700"
               fill="#0F172A"
             >
-              {(spec.yLabel || 'y').replace(/נפח/g, 'y').replace(/[\u0590-\u05FF]/g, '').trim() || 'y'}
+              {toPlainText(spec.yLabel || 'y')
+                .replace(/נפח/g, 'y')
+                .replace(/[\u0590-\u05FF\u0600-\u06FF\u0400-\u04FF]/g, '')
+                .trim() || 'y'}
             </text>
           </svg>
         </div>
@@ -566,11 +586,12 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                 key={`leg-p-${idx}`}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full theme-muted border font-mono text-[10px]"
               >
-                {p.label} ({formatTick(p.x)}, {formatTick(p.y)})
+                <MathText text={p.label} /> ({formatTick(p.x)}, {formatTick(p.y)})
               </span>
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

@@ -11,8 +11,9 @@ import {
   SubjectId,
   VariableDefinition,
 } from '../../types';
-import { MathText } from '../MathText';
+import { MathText, toPlainText } from '../MathText';
 import { PersonalFormulasCard } from './PersonalFormulasCard';
+import { upsertActiveSaveSlot, playSanctuaryChime } from '../../utils/sanctuaryEffects';
 import {
   BookOpen,
   Lock,
@@ -322,6 +323,25 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
       ? Math.min(activeFormulaIndex, combinedFormulaSlides.length - 1)
       : 0;
   const currentFormulaSlide = combinedFormulaSlides[safeFormulaIdx];
+
+  // Auto-sync Study Bookmark Save Slot 1 with current lesson & formula slide
+  useEffect(() => {
+    if (!activeLesson) return;
+    upsertActiveSaveSlot({
+      subjectId: activeSubjectId,
+      lessonId: activeLesson.id,
+      lessonTitleKm: activeLesson.titleKm,
+      lessonTitleEn: activeLesson.titleEn,
+      formulaIndex: safeFormulaIdx,
+      portal: 'bacii',
+    });
+  }, [
+    activeSubjectId,
+    activeLesson?.id,
+    activeLesson?.titleKm,
+    activeLesson?.titleEn,
+    safeFormulaIdx,
+  ]);
 
   const fetchLessonVideo = async (
     lesson: StudyLesson,
@@ -673,143 +693,176 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
   return (
     <div className="space-y-6">
       {/* 6 Subject Selector Strip */}
-      <div className="theme-surface border rounded-3xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold theme-text-muted">
+      <div className="ledger-card">
+        <div className="ledger-header flex flex-wrap items-center justify-between gap-2 py-3">
+          <span className="text-xs font-bold tracking-wide">
             {language === 'km'
-              ? 'មុខវិជ្ជាទាំង ៦ (ថ្នាក់ទី១២)៖'
-              : 'All 6 Grade 12 BACII Subjects:'}
+              ? 'មុខវិជ្ជាទាំង ៦ (ថ្នាក់ទី១២ BACII)'
+              : 'All 6 Grade 12 BACII Subjects'}
           </span>
           {!todaySchedule.isExamDay && scheduledSubjectsToday.length > 0 && (
-            <span className="text-[11px] theme-text-muted">
+            <span className="text-[11px] opacity-85">
               {language === 'km'
-                ? `កាលវិភាគថ្ងៃ${todaySchedule.dayNameKm} ទាមទារ Warm-up មុនចូលរៀន`
-                : `${todaySchedule.dayNameEn} schedule requires Warm-up before scheduled Study`}
+                ? `កាលវិភាគថ្ងៃ${todaySchedule.dayNameKm}៖ ${scheduledSubjectsToday
+                    .map((sid) => subjectsData.find((s) => s.id === sid)?.nameKm || sid)
+                    .join(' · ')}`
+                : `${todaySchedule.dayNameEn} Schedule: ${scheduledSubjectsToday
+                    .map((sid) => subjectsData.find((s) => s.id === sid)?.nameEn || sid)
+                    .join(' · ')}`}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {subjectsData.map((sub) => {
-            const isActive = activeSubjectId === sub.id;
+        <div className="p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {subjectsData.map((sub) => {
+              const isActive = activeSubjectId === sub.id;
 
-            return (
-              <button
-                key={sub.id}
-                onClick={() => setSelectedSubjectId(sub.id)}
-                className={`px-3.5 py-2 rounded-2xl border text-xs font-medium flex items-center gap-2 transition-all ${
-                  isActive
-                    ? 'theme-accent-bg text-white border-transparent shadow-xs'
-                    : 'theme-muted hover:opacity-90'
-                }`}
-              >
-                <span>{language === 'km' ? sub.nameKm : sub.nameEn}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Mini Bar for Mathematics: ពិជគណិត (Algebra) vs ធរណីមាត្រ (Geometry) */}
-        {activeSubjectId === 'math' && (
-          <div className="pt-3 border-t border-[var(--border-cozy)] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold theme-text-muted">
-              <Compass className="w-3.5 h-3.5 theme-accent-text" />
-              <span>
-                {language === 'km' ? 'បែងចែកផ្នែកគណិតវិទ្យា៖' : 'Math Branch Filter:'}
-              </span>
-            </div>
-
-            <div className="inline-flex items-center gap-1 p-1 rounded-2xl theme-muted border">
-              {[
-                {
-                  id: 'all' as const,
-                  km: 'ទាំងអស់',
-                  en: 'All',
-                  count: allSubjectLessons.length,
-                },
-                {
-                  id: 'algebra' as const,
-                  km: 'ពិជគណិត',
-                  en: 'Algebra',
-                  count: allSubjectLessons.filter((l) => l.mathCategory === 'algebra').length,
-                },
-                {
-                  id: 'geometry' as const,
-                  km: 'ធរណីមាត្រ',
-                  en: 'Geometry',
-                  count: allSubjectLessons.filter((l) => l.mathCategory === 'geometry').length,
-                },
-              ].map((cat) => {
-                const selected = mathCategoryFilter === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setMathCategoryFilter(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                      selected
-                        ? 'theme-surface border shadow-xs theme-accent-text'
-                        : 'theme-text-muted hover:opacity-90'
-                    }`}
-                  >
-                    <span>{language === 'km' ? cat.km : `${cat.km} (${cat.en})`}</span>
-                    <span className="font-mono text-[10px] opacity-75">({cat.count})</span>
-                  </button>
-                );
-              })}
-            </div>
+              return (
+                <button
+                  key={sub.id}
+                  onClick={() => {
+                    playSanctuaryChime('tab');
+                    setSelectedSubjectId(sub.id);
+                  }}
+                  className={`px-3.5 py-2 rounded-2xl border text-xs font-semibold flex items-center gap-2 transition-all ${
+                    isActive
+                      ? 'theme-accent-bg text-white border-transparent shadow-xs'
+                      : 'theme-muted hover:opacity-90'
+                  }`}
+                >
+                  <span>{language === 'km' ? sub.nameKm : sub.nameEn}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {/* Mini Bar for Mathematics: ពិជគណិត (Algebra) vs ធរណីមាត្រ (Geometry) */}
+          {activeSubjectId === 'math' && (
+            <div className="pt-3 border-t border-[var(--border-cozy)] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold theme-text-muted">
+                <Compass className="w-3.5 h-3.5 theme-accent-text" />
+                <span>
+                  {language === 'km' ? 'បែងចែកផ្នែកគណិតវិទ្យា៖' : 'Math Branch Filter:'}
+                </span>
+              </div>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-2xl theme-muted border">
+                {[
+                  {
+                    id: 'all' as const,
+                    km: 'ទាំងអស់',
+                    en: 'All',
+                    count: allSubjectLessons.length,
+                  },
+                  {
+                    id: 'algebra' as const,
+                    km: 'ពិជគណិត',
+                    en: 'Algebra',
+                    count: allSubjectLessons.filter((l) => l.mathCategory === 'algebra').length,
+                  },
+                  {
+                    id: 'geometry' as const,
+                    km: 'ធរណីមាត្រ',
+                    en: 'Geometry',
+                    count: allSubjectLessons.filter((l) => l.mathCategory === 'geometry').length,
+                  },
+                ].map((cat) => {
+                  const selected = mathCategoryFilter === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => setMathCategoryFilter(cat.id)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        selected
+                          ? 'theme-surface border shadow-xs theme-accent-text'
+                          : 'theme-text-muted hover:opacity-90'
+                      }`}
+                    >
+                      <span>{language === 'km' ? cat.km : `${cat.km} (${cat.en})`}</span>
+                      <span className="font-mono text-[10px] opacity-75">({cat.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Lessons List */}
+          {/* Left Column: Image #4 Numbered Lesson Slots */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="theme-surface border rounded-3xl p-4 space-y-2">
-              <div className="flex items-center justify-between px-1 pb-1">
+            <div className="ledger-card">
+              <div className="ledger-header flex items-center justify-between py-3">
                 <h3 className="font-khmer-heading font-bold text-sm">
                   {language === 'km' ? `មេរៀន ${subjectMeta.nameKm}` : `${subjectMeta.nameEn} Lessons`}
                 </h3>
-                <span className="text-[11px] font-mono theme-text-muted">
+                <span className="text-[11px] font-mono opacity-85">
                   {mergedLessons.length} {language === 'km' ? 'មេរៀន' : 'lessons'}
                 </span>
               </div>
 
-              <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
+              <div className="p-3 space-y-2 max-h-[600px] overflow-y-auto">
                 {mergedLessons.map((lesson, idx) => {
                   const isSelected = activeLesson?.id === lesson.id;
                   const isDone = completedLessons.includes(lesson.id);
                   return (
                     <button
                       key={lesson.id}
-                      onClick={() => setActiveLessonId(lesson.id)}
-                      className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-1 ${
-                        isSelected
-                          ? 'border-[var(--accent-primary)] theme-accent-soft'
-                          : 'theme-muted hover:opacity-95'
+                      onClick={() => {
+                        playSanctuaryChime('tab');
+                        setActiveLessonId(lesson.id);
+                      }}
+                      className={`w-full text-left p-3 flex items-start gap-3 transition-all ${
+                        isSelected ? 'slot-active-banner' : 'slot-idle-row'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] theme-text-muted">
-                        <span className="font-mono font-bold">
-                          #{idx + 1} · {lesson.isCustomUploaded ? 'Custom' : lesson.sourcePages}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {lesson.mathCategory && (
-                            <span className="px-1.5 py-0.5 rounded-md theme-surface border text-[10px] font-semibold">
-                              {lesson.mathCategory === 'algebra' ? 'ពិជគណិត' : 'ធរណីមាត្រ'}
-                            </span>
-                          )}
-                          {isDone && (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            </span>
-                          )}
+                      <span
+                        className={`slot-badge mt-0.5 ${
+                          isSelected
+                            ? 'bg-white text-slate-900'
+                            : isDone
+                            ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                            : 'theme-muted theme-text-muted'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2 text-[10px] opacity-75">
+                          <span className="font-mono truncate">
+                            {lesson.isCustomUploaded ? 'Custom' : lesson.sourcePages}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {lesson.mathCategory && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${
+                                  isSelected
+                                    ? 'bg-white/15 text-white'
+                                    : 'theme-muted theme-text-muted'
+                                }`}
+                              >
+                                {lesson.mathCategory === 'algebra' ? 'ពិជគណិត' : 'ធរណីមាត្រ'}
+                              </span>
+                            )}
+                            {isDone && (
+                              <CheckCircle2
+                                className={`w-3.5 h-3.5 ${
+                                  isSelected ? 'text-emerald-300' : 'text-emerald-500'
+                                }`}
+                              />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-xs sm:text-sm font-semibold leading-snug">
-                        <MathText text={language === 'km' ? lesson.titleKm : lesson.titleEn} />
-                      </div>
-                      <div className="text-[11px] theme-text-muted truncate">
-                        {language === 'km' ? lesson.chapterKm : lesson.chapterEn}
+
+                        <div className="text-xs sm:text-sm font-semibold leading-snug">
+                          <MathText text={language === 'km' ? lesson.titleKm : lesson.titleEn} />
+                        </div>
+                        <div className="text-[11px] opacity-75 truncate">
+                          <MathText text={language === 'km' ? lesson.chapterKm : lesson.chapterEn} />
+                        </div>
                       </div>
                     </button>
                   );
@@ -821,13 +874,15 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
           {/* Right Column: Active Lesson Content */}
           {activeLesson && (
             <div className="lg:col-span-8 space-y-6">
-              {/* Lesson Header Card */}
-              <div className="theme-surface border rounded-3xl p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              {/* Lesson Header Crest Card */}
+              <div className="ledger-card">
+                <div className="ledger-header flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs theme-accent-text font-semibold">
+                    <div className="flex flex-wrap items-center gap-2 text-xs opacity-85 font-semibold">
                       <BookOpen className="w-4 h-4" />
-                      <span>{language === 'km' ? activeLesson.chapterKm : activeLesson.chapterEn}</span>
+                      <span>
+                        <MathText text={language === 'km' ? activeLesson.chapterKm : activeLesson.chapterEn} />
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono">
                         {activeLesson.sourceFileName} ({activeLesson.sourcePages})
@@ -839,11 +894,15 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </div>
 
                   <button
-                    onClick={() => toggleLessonCompleted(activeLesson.id)}
-                    className={`px-3.5 py-2 rounded-2xl border text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 ${
+                    onClick={() => {
+                      const wasDone = completedLessons.includes(activeLesson.id);
+                      if (!wasDone) playSanctuaryChime('complete');
+                      toggleLessonCompleted(activeLesson.id);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 ${
                       completedLessons.includes(activeLesson.id)
-                        ? 'bg-emerald-600 text-white border-transparent'
-                        : 'theme-muted hover:opacity-90'
+                        ? 'bg-emerald-500 text-white border-transparent shadow-xs'
+                        : 'bg-white/15 hover:bg-white/25 text-white border-white/20'
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -859,94 +918,102 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </button>
                 </div>
 
-                <p className="text-xs sm:text-sm theme-text-muted whitespace-pre-line leading-relaxed">
-                  <MathText text={language === 'km' ? activeLesson.overviewKm : activeLesson.overviewEn} />
-                </p>
+                <div className="p-5 sm:p-6 space-y-4">
+                  <p className="text-xs sm:text-sm theme-text-muted whitespace-pre-line leading-relaxed">
+                    <MathText text={language === 'km' ? activeLesson.overviewKm : activeLesson.overviewEn} />
+                  </p>
 
-                {activeLesson.sourceFileUrl && (
-                  <div>
-                    <a
-                      href={activeLesson.sourceFileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold theme-accent-text hover:underline"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>
-                        {language === 'km'
-                          ? `បើកឯកសារដើម (${activeLesson.sourceFileName})`
-                          : `Open Original PDF (${activeLesson.sourceFileName})`}
-                      </span>
-                    </a>
-                  </div>
-                )}
-
-                {/* Transparent Source PDF Notes / Discrepancies */}
-                {activeLesson.sourceAnomalies && activeLesson.sourceAnomalies.length > 0 && (
-                  <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
-                      <span>
-                        {language === 'km'
-                          ? 'កំណត់សម្គាល់តម្លាភាពពីឯកសារ PDF ដើម៖'
-                          : 'Verified Source PDF Notes & Errata:'}
-                      </span>
+                  {activeLesson.sourceFileUrl && (
+                    <div>
+                      <a
+                        href={activeLesson.sourceFileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold theme-accent-text hover:underline"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>
+                          {language === 'km'
+                            ? `បើកឯកសារដើម (${activeLesson.sourceFileName})`
+                            : `Open Original PDF (${activeLesson.sourceFileName})`}
+                        </span>
+                      </a>
                     </div>
-                    <ul className="list-disc pl-5 space-y-0.5">
-                      {activeLesson.sourceAnomalies.map((note, idx) => (
-                        <li key={idx}>
-                          <MathText text={note} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Summary vs Video Mini-Tabs Inside Every Lesson */}
-                <div className="pt-2 border-t border-[var(--border-cozy)] flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1 p-1 rounded-2xl theme-muted border">
-                    <button
-                      type="button"
-                      onClick={() => setLessonSubTab('summary')}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
-                        lessonSubTab === 'summary'
-                          ? 'theme-accent-bg text-white shadow-xs'
-                          : 'theme-text-muted hover:opacity-90'
-                      }`}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>{language === 'km' ? 'សង្ខេបមេរៀន (Summary)' : 'Summary'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLessonSubTab('video')}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
-                        lessonSubTab === 'video'
-                          ? 'theme-accent-bg text-white shadow-xs'
-                          : 'theme-text-muted hover:opacity-90'
-                      }`}
-                    >
-                      <Video className="w-3.5 h-3.5" />
-                      <span>{language === 'km' ? 'វីដេអូមេរៀន (Video)' : 'Video'}</span>
-                    </button>
-                  </div>
-
-                  {lessonPersonalFormulas.length > 0 && (
-                    <span className="text-[11px] font-semibold theme-accent-text theme-accent-soft px-3 py-1 rounded-full">
-                      {language === 'km'
-                        ? `រូបមន្តផ្ទាល់ខ្លួនក្នុងមេរៀននេះ៖ ${lessonPersonalFormulas.length}`
-                        : `Personal Formulas in Lesson: ${lessonPersonalFormulas.length}`}
-                    </span>
                   )}
+
+                  {/* Transparent Source PDF Notes / Discrepancies */}
+                  {activeLesson.sourceAnomalies && activeLesson.sourceAnomalies.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>
+                          {language === 'km'
+                            ? 'កំណត់សម្គាល់តម្លាភាពពីឯកសារ PDF ដើម៖'
+                            : 'Verified Source PDF Notes & Errata:'}
+                        </span>
+                      </div>
+                      <ul className="list-disc pl-5 space-y-0.5">
+                        {activeLesson.sourceAnomalies.map((note, idx) => (
+                          <li key={idx}>
+                            <MathText text={note} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Summary vs Video Mini-Tabs Inside Every Lesson */}
+                  <div className="pt-3 border-t border-[var(--border-cozy)] flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-2xl theme-muted border">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSanctuaryChime('tab');
+                          setLessonSubTab('summary');
+                        }}
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+                          lessonSubTab === 'summary'
+                            ? 'theme-accent-bg text-white shadow-xs'
+                            : 'theme-text-muted hover:opacity-90'
+                        }`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>{language === 'km' ? 'សង្ខេបមេរៀន (Summary)' : 'Summary'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSanctuaryChime('tab');
+                          setLessonSubTab('video');
+                        }}
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+                          lessonSubTab === 'video'
+                            ? 'theme-accent-bg text-white shadow-xs'
+                            : 'theme-text-muted hover:opacity-90'
+                        }`}
+                      >
+                        <Video className="w-3.5 h-3.5" />
+                        <span>{language === 'km' ? 'វីដេអូមេរៀន (Video)' : 'Video'}</span>
+                      </button>
+                    </div>
+
+                    {lessonPersonalFormulas.length > 0 && (
+                      <span className="text-[11px] font-semibold theme-accent-text theme-accent-soft px-3 py-1 rounded-xl">
+                        {language === 'km'
+                          ? `រូបមន្តផ្ទាល់ខ្លួនក្នុងមេរៀននេះ៖ ${lessonPersonalFormulas.length}`
+                          : `Personal Formulas in Lesson: ${lessonPersonalFormulas.length}`}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
               {lessonSubTab === 'video' ? (
                 /* Lesson Video Player Tab (Embedded YouTube Video from MoEYS / STARTUP / STEM / Grade 12 Khmer Teachers) */
-                <div className="theme-surface border rounded-3xl p-6 space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                      <Video className="w-5 h-5 theme-accent-text" />
+                <div className="ledger-card">
+                  <div className="ledger-header flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                      <Video className="w-5 h-5" />
                       <span>
                         {language === 'km'
                           ? 'វីដេអូពន្យល់មេរៀនថ្នាក់ទី១២'
@@ -958,7 +1025,7 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                       type="button"
                       onClick={() => void fetchLessonVideo(activeLesson, true)}
                       disabled={isLoadingVideo}
-                      className="px-3.5 py-2 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5 hover:border-[var(--accent-primary)] disabled:opacity-50"
+                      className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoadingVideo ? 'animate-spin' : ''}`} />
                       <span>
@@ -972,6 +1039,8 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                       </span>
                     </button>
                   </div>
+
+                  <div className="p-5 sm:p-6 space-y-5">
 
                   {/* Interactive Search Controls: Single Video vs Full Playlist + "បាក់ឌុប / ថ្នាក់ទី១២" + Part [x] / ភាគ [x] */}
                   <div className="theme-muted border rounded-2xl p-4 space-y-3">
@@ -1284,16 +1353,17 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                       </div>
                     );
                   })()}
+                  </div>
                 </div>
               ) : (
                 /* Summary Mini-Tab: Unified Formula Slide Cards (Official + Personal), Notes/Tips/Strategies, Tables & Exercises */
                 <>
                   {combinedFormulaSlides.length > 0 && (
-                    <div className="theme-surface border rounded-3xl p-5 sm:p-6 space-y-5">
+                    <div className="ledger-card">
                       {/* Header + Formula Count + Slide/List View Toggle */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                          <Sparkles className="w-5 h-5 theme-accent-text" />
+                      <div className="ledger-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                          <Sparkles className="w-5 h-5" />
                           <span>
                             {language === 'km'
                               ? `ស្លាយរូបមន្តមេរៀន (${combinedFormulaSlides.length})`
@@ -1301,13 +1371,13 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                           </span>
                         </h3>
 
-                        <div className="inline-flex items-center gap-1 p-1 theme-muted border rounded-xl self-start sm:self-auto shrink-0">
+                        <div className="inline-flex items-center gap-1 p-1 bg-white/15 border border-white/20 rounded-xl self-start sm:self-auto shrink-0">
                           <button
                             onClick={() => setFormulaViewMode('slide')}
                             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all ${
                               formulaViewMode === 'slide'
-                                ? 'theme-surface border shadow-xs theme-accent-text'
-                                : 'theme-text-muted'
+                                ? 'bg-white text-slate-900 shadow-xs'
+                                : 'text-white/80 hover:text-white'
                             }`}
                           >
                             <Layers className="w-3.5 h-3.5" />
@@ -1317,8 +1387,8 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                             onClick={() => setFormulaViewMode('list')}
                             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all ${
                               formulaViewMode === 'list'
-                                ? 'theme-surface border shadow-xs theme-accent-text'
-                                : 'theme-text-muted'
+                                ? 'bg-white text-slate-900 shadow-xs'
+                                : 'text-white/80 hover:text-white'
                             }`}
                           >
                             <LayoutList className="w-3.5 h-3.5" />
@@ -1326,6 +1396,8 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                           </button>
                         </div>
                       </div>
+
+                      <div className="p-5 sm:p-6 space-y-5">
 
                       {formulaViewMode === 'slide' && currentFormulaSlide ? (
                         <div className="space-y-4">
@@ -1349,7 +1421,7 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                                         ? 'theme-accent-soft border border-[var(--accent-primary)]/40 theme-accent-text'
                                         : 'theme-surface border theme-text-muted hover:opacity-90'
                                     }`}
-                                    title={language === 'km' ? fm.nameKm : fm.nameEn}
+                                    title={toPlainText(language === 'km' ? fm.nameKm : fm.nameEn)}
                                   >
                                     {idx + 1}
                                   </button>
@@ -1692,21 +1764,24 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                           ))}
                         </div>
                       )}
+                      </div>
                     </div>
                   )}
 
                   {/* Summarized Notes, Exam Strategies & BACII Tips/Tricks (Rendered for ALL Subjects) */}
                   {activeLesson.summaryNotes && activeLesson.summaryNotes.length > 0 && (
-                    <div className="theme-surface border rounded-3xl p-6 space-y-4">
-                      <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                        <BookOpen className="w-5 h-5 theme-accent-text" />
-                        <span>
-                          {language === 'km'
-                            ? 'ខ្លឹមសារសង្ខេប និងគន្លឹះសំខាន់ៗ'
-                            : 'Summary Notes & Key Concepts'}
-                        </span>
-                      </h3>
-                      <div className="space-y-3.5">
+                    <div className="ledger-card">
+                      <div className="ledger-header">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                          <BookOpen className="w-5 h-5" />
+                          <span>
+                            {language === 'km'
+                              ? 'ខ្លឹមសារសង្ខេប និងគន្លឹះសំខាន់ៗ'
+                              : 'Summary Notes & Key Concepts'}
+                          </span>
+                        </h3>
+                      </div>
+                      <div className="p-5 sm:p-6 space-y-3.5">
                         {activeLesson.summaryNotes.map((note) => (
                           <div key={note.id} className="theme-muted border rounded-2xl p-4 space-y-2">
                             <h4 className="font-khmer-heading font-bold text-sm">
@@ -1727,19 +1802,21 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
 
                   {((activeLesson.tipsAndTricksKm && activeLesson.tipsAndTricksKm.length > 0) ||
                     (activeLesson.tipsAndTricksEn && activeLesson.tipsAndTricksEn.length > 0)) && (
-                    <div className="theme-surface border rounded-3xl p-6 space-y-3">
-                      <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                        <Lightbulb className="w-5 h-5 theme-accent-text" />
-                        <span>
-                          {language === 'km' ? 'គន្លឹះ និងតិចនិករហ័ស' : 'Shortcuts, Tips & Tricks'}
-                        </span>
-                      </h3>
-                      <ul className="space-y-2 text-xs sm:text-sm">
+                    <div className="ledger-card">
+                      <div className="ledger-header">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                          <Lightbulb className="w-5 h-5" />
+                          <span>
+                            {language === 'km' ? 'គន្លឹះ និងតិចនិករហ័ស' : 'Shortcuts, Tips & Tricks'}
+                          </span>
+                        </h3>
+                      </div>
+                      <ul className="ledger-rows text-xs sm:text-sm">
                         {(language === 'km'
                           ? activeLesson.tipsAndTricksKm || []
                           : activeLesson.tipsAndTricksEn || []
                         ).map((tip, i) => (
-                          <li key={i} className="theme-accent-soft rounded-2xl p-3.5 flex items-start gap-2.5">
+                          <li key={i} className="p-4 flex items-start gap-2.5">
                             <Sparkles className="w-4 h-4 theme-accent-text shrink-0 mt-0.5" />
                             <span>
                               <MathText text={tip} />
@@ -1752,19 +1829,21 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
 
                   {((activeLesson.examStrategiesKm && activeLesson.examStrategiesKm.length > 0) ||
                     (activeLesson.examStrategiesEn && activeLesson.examStrategiesEn.length > 0)) && (
-                    <div className="theme-surface border rounded-3xl p-6 space-y-3">
-                      <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                        <Target className="w-5 h-5 theme-accent-text" />
-                        <span>
-                          {language === 'km' ? 'យុទ្ធសាស្ត្រប្រឡងបាក់ឌុប' : 'BACII Exam Strategies'}
-                        </span>
-                      </h3>
-                      <ul className="space-y-2 text-xs sm:text-sm">
+                    <div className="ledger-card">
+                      <div className="ledger-header">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                          <Target className="w-5 h-5" />
+                          <span>
+                            {language === 'km' ? 'យុទ្ធសាស្ត្រប្រឡងបាក់ឌុប' : 'BACII Exam Strategies'}
+                          </span>
+                        </h3>
+                      </div>
+                      <ul className="ledger-rows text-xs sm:text-sm">
                         {(language === 'km'
                           ? activeLesson.examStrategiesKm || []
                           : activeLesson.examStrategiesEn || []
                         ).map((str, i) => (
-                          <li key={i} className="theme-muted border rounded-2xl p-3.5 flex items-start gap-2.5">
+                          <li key={i} className="p-4 flex items-start gap-2.5">
                             <CheckCircle2 className="w-4 h-4 theme-accent-text shrink-0 mt-0.5" />
                             <span>
                               <MathText text={str} />
@@ -1777,48 +1856,52 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
 
                   {/* Reference Tables (Solubility, Amino Acids, etc.) */}
                   {activeLesson.referenceTables && activeLesson.referenceTables.length > 0 && (
-                    <div className="theme-surface border rounded-3xl p-6 space-y-4">
-                      <h3 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-                        <TableIcon className="w-5 h-5 theme-accent-text" />
-                        <span>
-                          {language === 'km' ? 'តារាងឧបសម្ព័ន្ធយោង' : 'Reference Tables'}
-                        </span>
-                      </h3>
+                    <div className="ledger-card">
+                      <div className="ledger-header">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg flex items-center gap-2">
+                          <TableIcon className="w-5 h-5" />
+                          <span>
+                            {language === 'km' ? 'តារាងឧបសម្ព័ន្ធយោង' : 'Reference Tables'}
+                          </span>
+                        </h3>
+                      </div>
 
-                      {activeLesson.referenceTables.map((tbl) => (
-                        <div key={tbl.id} className="space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold">
-                              <MathText text={language === 'km' ? tbl.titleKm : tbl.titleEn} />
-                            </span>
-                            <span className="font-mono theme-text-muted">{tbl.sourcePage}</span>
-                          </div>
-                          <div className="overflow-x-auto rounded-2xl border border-[var(--border-cozy)]">
-                            <table className="w-full text-xs text-left">
-                              <thead className="theme-muted font-semibold">
-                                <tr>
-                                  {tbl.headers.map((h, i) => (
-                                    <th key={i} className="px-3.5 py-2.5 border-b border-[var(--border-cozy)]">
-                                      <MathText text={h} />
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {tbl.rows.map((row, rIdx) => (
-                                  <tr key={rIdx} className="border-b border-[var(--border-cozy)] last:border-b-0">
-                                    {row.map((cell, cIdx) => (
-                                      <td key={cIdx} className="px-3.5 py-2">
-                                        <MathText text={cell} />
-                                      </td>
+                      <div className="p-5 sm:p-6 space-y-4">
+                        {activeLesson.referenceTables.map((tbl) => (
+                          <div key={tbl.id} className="space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold">
+                                <MathText text={language === 'km' ? tbl.titleKm : tbl.titleEn} />
+                              </span>
+                              <span className="font-mono theme-text-muted">{tbl.sourcePage}</span>
+                            </div>
+                            <div className="overflow-x-auto rounded-2xl border border-[var(--border-cozy)]">
+                              <table className="w-full text-xs text-left">
+                                <thead className="theme-muted font-semibold">
+                                  <tr>
+                                    {tbl.headers.map((h, i) => (
+                                      <th key={i} className="px-3.5 py-2.5 border-b border-[var(--border-cozy)]">
+                                        <MathText text={h} />
+                                      </th>
                                     ))}
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody>
+                                  {tbl.rows.map((row, rIdx) => (
+                                    <tr key={rIdx} className="border-b border-[var(--border-cozy)] last:border-b-0">
+                                      {row.map((cell, cIdx) => (
+                                        <td key={cIdx} className="px-3.5 py-2">
+                                          <MathText text={cell} />
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -1826,9 +1909,9 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                   {(isStemSubject ||
                     (activeLesson.exercises && activeLesson.exercises.length > 0) ||
                     (aiGeneratedExercises[activeLesson.id]?.length ?? 0) > 0) && (
-                    <div className="theme-surface border rounded-3xl p-6 space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h3 className="font-khmer-heading font-bold text-lg">
+                    <div className="ledger-card">
+                      <div className="ledger-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 className="font-khmer-heading font-bold text-base sm:text-lg">
                           {language === 'km'
                             ? 'លំហាត់គំរូ និងលំហាត់បន្ថែម'
                             : 'Lesson Exercises & Practice'}
@@ -1837,7 +1920,7 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                         <button
                           onClick={handleGenerateMoreExercises}
                           disabled={isGeneratingEx}
-                          className="px-4 py-2.5 rounded-2xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-2 disabled:opacity-50 shrink-0 self-start sm:self-auto shadow-xs"
+                          className="px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-white/90 text-xs font-bold flex items-center gap-2 disabled:opacity-50 shrink-0 self-start sm:self-auto shadow-xs transition-colors"
                         >
                           {isGeneratingEx ? (
                             <>
@@ -1855,13 +1938,14 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                         </button>
                       </div>
 
-                      {genError && (
-                        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
-                          {genError}
-                        </div>
-                      )}
+                      <div className="p-5 sm:p-6 space-y-4">
+                        {genError && (
+                          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+                            {genError}
+                          </div>
+                        )}
 
-                      <div className="space-y-4">
+                        <div className="space-y-4">
                         {[
                           ...(aiGeneratedExercises[activeLesson.id] || []),
                           ...(activeLesson.exercises || []),
@@ -1987,6 +2071,7 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                             </div>
                           );
                         })}
+                        </div>
                       </div>
                     </div>
                   )}

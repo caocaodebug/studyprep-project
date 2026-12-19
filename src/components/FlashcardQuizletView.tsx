@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { subjectsData } from '../data/curriculum';
-import { Flashcard } from '../types';
+import { Flashcard, SubjectId } from '../types';
 import { generateFlashcardsFromCompletedLessons } from '../utils/flashcardGenerator';
 import { MathText } from './MathText';
+import { playSanctuaryChime, upsertActiveSaveSlot } from '../utils/sanctuaryEffects';
 import {
   RotateCw,
   CheckCircle2,
@@ -64,6 +65,18 @@ export const FlashcardQuizletView: React.FC = () => {
     setIsFlipped(false);
   }, [activeSubject]);
 
+  useEffect(() => {
+    if (currentCard) {
+      upsertActiveSaveSlot({
+        subjectId: currentCard.subjectId as SubjectId,
+        lessonTitleKm: currentCard.categoryKm,
+        lessonTitleEn: currentCard.categoryEn,
+        formulaIndex: safeIndex,
+        portal: 'flashcards',
+      });
+    }
+  }, [currentCard?.id, safeIndex]);
+
   const handleNext = () => {
     if (filteredCards.length === 0) return;
     setIsFlipped(false);
@@ -77,6 +90,7 @@ export const FlashcardQuizletView: React.FC = () => {
   };
 
   const handleShuffle = () => {
+    playSanctuaryChime('tick');
     setIsFlipped(false);
     const shuffled = [...deckCards].sort(() => Math.random() - 0.5);
     setDeckCards(shuffled);
@@ -85,6 +99,7 @@ export const FlashcardQuizletView: React.FC = () => {
 
   const handleMasteryClick = (mastered: boolean) => {
     if (!currentCard) return;
+    playSanctuaryChime(mastered ? 'complete' : 'tick');
     if (mastered) {
       markCardMastered(currentCard.id);
     } else {
@@ -121,72 +136,73 @@ export const FlashcardQuizletView: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-cozy)]">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-khmer-heading font-bold">
-            {t.flashcardsTitle}
-          </h1>
-          <p className="text-xs sm:text-sm theme-text-muted mt-1">
-            {language === 'km'
-              ? `${generatedCards.length} កាតពីមេរៀន «បានរៀនរួច» (${completedLessons.length})`
-              : `${generatedCards.length} cards from ${completedLessons.length} studied lesson${completedLessons.length === 1 ? '' : 's'}`}
-          </p>
-        </div>
+      {/* Stepped Mastery Ledger Crest */}
+      <div className="ledger-card">
+        <div className="ledger-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-khmer-heading font-bold">
+              {t.flashcardsTitle}
+            </h1>
+            <p className="text-xs opacity-80 mt-0.5">
+              {language === 'km'
+                ? `${generatedCards.length} កាតពីមេរៀន «បានរៀនរួច» (${completedLessons.length})`
+                : `${generatedCards.length} cards from ${completedLessons.length} studied lesson${
+                    completedLessons.length === 1 ? '' : 's'
+                  }`}
+            </p>
+          </div>
 
-        <div className="flex items-center gap-1 p-1 theme-muted border rounded-xl self-start sm:self-auto">
-          <button
-            onClick={() => setStudyMode('flashcard')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-              studyMode === 'flashcard'
-                ? 'theme-surface border font-semibold shadow-xs'
-                : 'theme-text-muted'
-            }`}
-          >
-            {language === 'km' ? 'កាតចងចាំ (Cards)' : 'Flashcards'}
-          </button>
-          <button
-            onClick={() => setStudyMode('list')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-              studyMode === 'list'
-                ? 'theme-surface border font-semibold shadow-xs'
-                : 'theme-text-muted'
-            }`}
-          >
-            {language === 'km' ? 'តារាងសង្ខេប (List)' : 'All Cards'}
-          </button>
-        </div>
-      </div>
-
-      {/* Subject Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        <button
-          onClick={() => setActiveSubject('all')}
-          className={`px-3.5 py-1.5 rounded-2xl text-xs whitespace-nowrap shrink-0 transition-all font-medium border ${
-            activeSubject === 'all' ? 'theme-accent-bg text-white border-transparent shadow-xs' : 'theme-muted'
-          }`}
-        >
-          {language === 'km' ? 'គ្រប់មុខវិជ្ជាទាំងអស់' : 'All Subjects'} ({deckCards.length})
-        </button>
-        {subjectsData.map((subject) => {
-          const isSelected = activeSubject === subject.id;
-          const count = deckCards.filter((c) => c.subjectId === subject.id).length;
-          return (
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-white/10 self-start sm:self-auto">
             <button
-              key={subject.id}
-              onClick={() => setActiveSubject(subject.id)}
-              className={`px-3.5 py-1.5 rounded-2xl text-xs whitespace-nowrap shrink-0 transition-all font-medium flex items-center gap-1.5 border ${
-                isSelected ? 'theme-accent-bg text-white border-transparent shadow-xs' : 'theme-muted'
+              onClick={() => setStudyMode('flashcard')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                studyMode === 'flashcard' ? 'bg-white text-[#1D1A3E] font-bold shadow-xs' : 'text-white/80'
               }`}
             >
-              <span>{language === 'km' ? subject.nameKm : subject.nameEn}</span>
-              <span className="opacity-70 text-[10px] tabular-nums">({count})</span>
+              {language === 'km' ? 'កាតចងចាំ (Cards)' : 'Flashcards'}
             </button>
-          );
-        })}
+            <button
+              onClick={() => setStudyMode('list')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                studyMode === 'list' ? 'bg-white text-[#1D1A3E] font-bold shadow-xs' : 'text-white/80'
+              }`}
+            >
+              {language === 'km' ? 'តារាងសង្ខេប (List)' : 'All Cards'}
+            </button>
+          </div>
+        </div>
+
+        {/* Subject Filter Strip */}
+        <div className="p-3 flex items-center gap-2 overflow-x-auto bg-[var(--bg-surface)]">
+          <button
+            onClick={() => setActiveSubject('all')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 transition-all font-medium border ${
+              activeSubject === 'all' ? 'theme-accent-bg text-white border-transparent shadow-xs' : 'theme-muted'
+            }`}
+          >
+            {language === 'km' ? 'គ្រប់មុខវិជ្ជា' : 'All Subjects'} ({deckCards.length})
+          </button>
+          {subjectsData.map((subject) => {
+            const isSelected = activeSubject === subject.id;
+            const count = deckCards.filter((c) => c.subjectId === subject.id).length;
+            return (
+              <button
+                key={subject.id}
+                onClick={() => setActiveSubject(subject.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 transition-all font-medium flex items-center gap-1.5 border ${
+                  isSelected ? 'theme-accent-bg text-white border-transparent shadow-xs' : 'theme-muted'
+                }`}
+              >
+                <span>{language === 'km' ? subject.nameKm : subject.nameEn}</span>
+                <span className="opacity-70 text-[10px] tabular-nums">({count})</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {filteredCards.length === 0 ? (
-        <div className="game-panel p-8 sm:p-12 text-center space-y-4">
+        <div className="ledger-card p-8 sm:p-12 text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center mx-auto">
             <BookOpen className="w-7 h-7" />
           </div>
@@ -215,7 +231,7 @@ export const FlashcardQuizletView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSubject('all')}
-                className="px-4 py-2.5 rounded-2xl theme-muted border text-xs font-semibold"
+                className="px-4 py-2.5 rounded-xl theme-muted border text-xs font-semibold"
               >
                 {language === 'km' ? 'បង្ហាញគ្រប់មុខវិជ្ជា' : 'Show All Subjects'}
               </button>
@@ -226,7 +242,7 @@ export const FlashcardQuizletView: React.FC = () => {
                 setBaciiTab('study');
                 setCurrentPortal('bacii');
               }}
-              className="px-5 py-2.5 rounded-2xl theme-accent-bg text-white text-xs font-semibold inline-flex items-center gap-2 shadow-xs"
+              className="px-5 py-2.5 rounded-xl theme-accent-bg text-white text-xs font-semibold inline-flex items-center gap-2 shadow-xs"
             >
               <BookOpen className="w-4 h-4" />
               <span>{language === 'km' ? 'ទៅកាន់ Study Tab' : 'Go to Study Tab'}</span>
@@ -235,7 +251,7 @@ export const FlashcardQuizletView: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Mastery Progress Bar */}
+          {/* Mastery Progress Row */}
           <div className="game-panel p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <div className="w-10 h-10 rounded-xl theme-accent-soft theme-accent-text flex items-center justify-center">
@@ -249,13 +265,13 @@ export const FlashcardQuizletView: React.FC = () => {
                   <span className="text-xs font-mono font-bold theme-accent-text tabular-nums">{progressPercent}%</span>
                 </div>
                 <div className="text-[11px] theme-text-muted mt-0.5 tabular-nums">
-                  {masteredCount} {language === 'km' ? 'បានចងចាំ' : 'mastered'} / {filteredCards.length}{' '}
+                  {masteredCount} {language === 'km' ? 'បានចងចាំ' : 'mastered'} · {filteredCards.length}{' '}
                   {language === 'km' ? 'កាតសរុប' : 'total'}
                 </div>
               </div>
             </div>
 
-            <div className="w-full sm:w-64 h-2.5 theme-muted rounded-full overflow-hidden">
+            <div className="w-full sm:w-64 h-2 theme-muted rounded-full overflow-hidden">
               <div
                 className="h-full theme-accent-bg rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
@@ -264,7 +280,7 @@ export const FlashcardQuizletView: React.FC = () => {
 
             <button
               onClick={handleShuffle}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs theme-muted border rounded-xl hover:opacity-90 whitespace-nowrap self-end sm:self-auto"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs theme-muted border rounded-xl hover:border-[var(--accent-primary)] whitespace-nowrap self-end sm:self-auto"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>{t.shuffle}</span>
@@ -292,7 +308,7 @@ export const FlashcardQuizletView: React.FC = () => {
 
               <div
                 onClick={() => setIsFlipped(!isFlipped)}
-                className="cursor-pointer select-none group min-h-[300px] sm:min-h-[340px] w-full rounded-3xl p-6 sm:p-10 flex flex-col justify-between relative theme-surface border-2 shadow-md hover:shadow-xl transition-all duration-300"
+                className="cursor-pointer select-none group min-h-[300px] sm:min-h-[340px] w-full rounded-3xl p-6 sm:p-10 flex flex-col justify-between relative theme-surface border-2 border-[var(--border-cozy)] hover:border-[var(--accent-primary)] shadow-md hover:shadow-xl transition-all duration-300"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium tracking-wide uppercase theme-text-muted">
@@ -316,99 +332,106 @@ export const FlashcardQuizletView: React.FC = () => {
                       <h3 className="text-xl sm:text-2xl md:text-3xl font-khmer-heading font-bold leading-relaxed">
                         <MathText text={language === 'km' ? currentCard.questionKm : currentCard.questionEn} />
                       </h3>
-                  {currentCard.formulaOrHint && (
-                    <div className="inline-block px-4 py-2 theme-accent-soft theme-accent-text rounded-xl text-sm border border-[var(--border-cozy)]">
-                      <MathText text={currentCard.formulaOrHint} />
+                      {currentCard.formulaOrHint && (
+                        <div className="inline-block px-4 py-2 theme-accent-soft theme-accent-text rounded-xl text-sm border border-[var(--border-cozy)]">
+                          <MathText text={currentCard.formulaOrHint} />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="text-xl sm:text-2xl md:text-3xl font-bold font-khmer-heading theme-accent-text leading-relaxed">
+                        <MathText text={language === 'km' ? currentCard.answerKm : currentCard.answerEn} />
+                      </div>
+                      {currentCard.formulaOrHint && (
+                        <p className="text-xs sm:text-sm theme-text-muted italic max-w-lg mx-auto">
+                          <MathText text={currentCard.formulaOrHint} />
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="text-xl sm:text-2xl md:text-3xl font-bold font-khmer-heading theme-accent-text leading-relaxed">
-                    <MathText text={language === 'km' ? currentCard.answerKm : currentCard.answerEn} />
-                  </div>
-                  {currentCard.formulaOrHint && (
-                    <p className="text-xs sm:text-sm theme-text-muted italic max-w-lg mx-auto">
-                      <MathText text={currentCard.formulaOrHint} />
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
 
-            <div className="flex items-center justify-between text-[11px] theme-text-muted pt-4 border-t border-[var(--border-cozy)]">
-              <span className="hidden sm:inline">Space: Flip</span>
-              <span>← / → Next / Prev</span>
-              <span className="hidden sm:inline">1: Still Learning · 2: Mastered</span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <button
-              onClick={handlePrev}
-              className="p-3 theme-surface border rounded-2xl hover:opacity-90"
-              aria-label="Previous card"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-
-            <div className="flex items-center gap-3 flex-1 max-w-md mx-auto">
-              <button
-                onClick={() => handleMasteryClick(false)}
-                className="flex-1 py-3 px-4 rounded-2xl theme-accent-soft theme-accent-text font-medium text-xs sm:text-sm border border-[var(--border-cozy)] flex items-center justify-center gap-2"
-              >
-                <HelpCircle className="w-4 h-4 shrink-0" />
-                <span className="truncate">{t.stillLearning}</span>
-              </button>
-              <button
-                onClick={() => handleMasteryClick(true)}
-                className="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 text-white font-medium text-xs sm:text-sm flex items-center justify-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span className="truncate">{t.knowWell}</span>
-              </button>
-            </div>
-
-            <button
-              onClick={handleNext}
-              className="p-3 theme-surface border rounded-2xl hover:opacity-90"
-              aria-label="Next card"
-            >
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredCards.map((card) => {
-            const isCardMastered = masteredCards.includes(card.id);
-            return (
-              <div key={card.id} className="theme-surface border p-5 rounded-2xl space-y-2">
-                <div className="flex items-center justify-between text-xs theme-text-muted">
-                  <span className="font-semibold theme-accent-text">
-                    <MathText text={language === 'km' ? card.categoryKm : card.categoryEn} />
-                  </span>
-                  <button
-                    onClick={() => (isCardMastered ? markCardLearning(card.id) : markCardMastered(card.id))}
-                    className={`flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${
-                      isCardMastered ? 'bg-emerald-600 text-white' : 'theme-muted'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{isCardMastered ? t.knowWell : t.stillLearning}</span>
-                  </button>
-                </div>
-                <h4 className="font-khmer-heading font-semibold text-sm sm:text-base">
-                  <MathText text={language === 'km' ? card.questionKm : card.questionEn} />
-                </h4>
-                <div className="p-2.5 theme-muted rounded-xl text-xs sm:text-sm font-bold theme-accent-text border">
-                  <MathText text={language === 'km' ? card.answerKm : card.answerEn} />
+                <div className="flex items-center justify-between text-[11px] theme-text-muted pt-4 border-t border-[var(--border-cozy)]">
+                  <span className="hidden sm:inline">Space: Flip</span>
+                  <span>← / → Next / Prev</span>
+                  <span className="hidden sm:inline">1: Still Learning · 2: Mastered</span>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  onClick={handlePrev}
+                  className="p-3 theme-surface border rounded-2xl hover:border-[var(--accent-primary)] transition-colors"
+                  aria-label="Previous card"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+
+                <div className="flex items-center gap-3 flex-1 max-w-md mx-auto">
+                  <button
+                    onClick={() => handleMasteryClick(false)}
+                    className="flex-1 py-3 px-4 rounded-2xl theme-accent-soft theme-accent-text font-medium text-xs sm:text-sm border border-[var(--border-cozy)] flex items-center justify-center gap-2"
+                  >
+                    <HelpCircle className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{t.stillLearning}</span>
+                  </button>
+                  <button
+                    onClick={() => handleMasteryClick(true)}
+                    className="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 text-white font-medium text-xs sm:text-sm flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{t.knowWell}</span>
+                  </button>
+                </div>
+
+                <button
+                  onClick={handleNext}
+                  className="p-3 theme-surface border rounded-2xl hover:border-[var(--accent-primary)] transition-colors"
+                  aria-label="Next card"
+                >
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="ledger-card">
+              <div className="ledger-rows">
+                {filteredCards.map((card, i) => {
+                  const isCardMastered = masteredCards.includes(card.id);
+                  return (
+                    <div key={card.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <span className="slot-badge border border-[var(--border-cozy)] theme-text-muted">
+                          {i + 1}
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <span className="text-[11px] font-semibold theme-accent-text block">
+                            <MathText text={language === 'km' ? card.categoryKm : card.categoryEn} />
+                          </span>
+                          <h4 className="font-khmer-heading font-semibold text-sm sm:text-base">
+                            <MathText text={language === 'km' ? card.questionKm : card.questionEn} />
+                          </h4>
+                          <div className="text-xs sm:text-sm font-bold theme-accent-text">
+                            <MathText text={language === 'km' ? card.answerKm : card.answerEn} />
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => (isCardMastered ? markCardLearning(card.id) : markCardMastered(card.id))}
+                        className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-center font-semibold ${
+                          isCardMastered ? 'bg-emerald-600 text-white' : 'theme-muted border'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{isCardMastered ? t.knowWell : t.stillLearning}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

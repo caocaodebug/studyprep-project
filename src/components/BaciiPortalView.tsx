@@ -2,7 +2,6 @@ import React from 'react';
 import { useApp, BaciiSubTab } from '../context/AppContext';
 import { ScheduleOverviewTab } from './bacii/ScheduleOverviewTab';
 import { StudyTab } from './bacii/StudyTab';
-import { GameTab } from './bacii/GameTab';
 import { ExerciseHelperTab } from './bacii/ExerciseHelperTab';
 import { ExamTab } from './bacii/ExamTab';
 import { ProgressTab } from './bacii/ProgressTab';
@@ -10,7 +9,6 @@ import { SubjectId } from '../types';
 import {
   Calendar,
   BookOpen,
-  Gamepad2,
   Sparkles,
   ClipboardCheck,
   TrendingUp,
@@ -27,7 +25,7 @@ export const BaciiPortalView: React.FC = () => {
     setBaciiTab(tab);
   };
 
-  // Dedicated navigation order: Schedule -> Study -> Games -> Helper -> Exam -> Progress
+  // Dedicated navigation order: Schedule -> Study -> Helper -> Exam -> Progress
   const tabs: Array<{
     id: BaciiSubTab;
     labelKm: string;
@@ -36,7 +34,6 @@ export const BaciiPortalView: React.FC = () => {
   }> = [
     { id: 'schedule', labelKm: 'កាលវិភាគសប្តាហ៍', labelEn: 'Schedule', icon: Calendar },
     { id: 'study', labelKm: 'មេរៀន & រូបមន្ត (Study)', labelEn: 'Study', icon: BookOpen },
-    { id: 'game', labelKm: 'ហ្គេមរៀនសូត្រ (Games)', labelEn: 'Games', icon: Gamepad2 },
     { id: 'helper', labelKm: 'ជំនួយលំហាត់ (Helper)', labelEn: 'Exercise Helper', icon: Sparkles },
     { id: 'exam', labelKm: 'ប្រឡង A4 (Exam)', labelEn: 'Exam', icon: ClipboardCheck },
     { id: 'progress', labelKm: 'លទ្ធផល (Progress)', labelEn: 'Progress', icon: TrendingUp },
@@ -56,7 +53,7 @@ export const BaciiPortalView: React.FC = () => {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-khmer-heading font-bold leading-tight">
-            {t.baciiPortalTitle}
+            <span className="aurora-text">{t.baciiPortalTitle}</span>
           </h1>
         </div>
       </div>
@@ -70,13 +67,13 @@ export const BaciiPortalView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setBaciiTab(tab.id)}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+              className={`relative px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 ${
                 isActive
-                  ? 'theme-accent-bg text-white font-semibold'
-                  : 'theme-text-muted hover:bg-[var(--bg-muted)]'
+                  ? 'theme-accent-bg text-white font-semibold shadow-md -translate-y-0.5'
+                  : 'theme-text-muted hover:bg-[var(--bg-muted)] hover:-translate-y-0.5'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 ${isActive ? '' : 'theme-accent-text'}`} />
               <span>{language === 'km' ? tab.labelKm : tab.labelEn}</span>
             </button>
           );
@@ -87,7 +84,6 @@ export const BaciiPortalView: React.FC = () => {
       <div key={baciiTab} className="game-pop-in">
         {baciiTab === 'schedule' && <ScheduleOverviewTab onNavigateTab={handleNavigateTab} />}
         {baciiTab === 'study' && <StudyTab onNavigateTab={handleNavigateTab} />}
-        {baciiTab === 'game' && <GameTab />}
         {baciiTab === 'helper' && <ExerciseHelperTab />}
         {baciiTab === 'exam' && <ExamTab onNavigateTab={handleNavigateTab} />}
         {baciiTab === 'progress' && <ProgressTab />}
@@ -95,4 +91,3 @@ export const BaciiPortalView: React.FC = () => {
     </div>
   );
 };
-

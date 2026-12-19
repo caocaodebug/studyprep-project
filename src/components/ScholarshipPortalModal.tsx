@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { MathText } from './MathText';
 import {
   Lock,
   Calendar,
@@ -75,11 +76,16 @@ export const ScholarshipPortalModal: React.FC = () => {
           </button>
 
           <div className="absolute bottom-4 left-6 right-6 flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full theme-surface border theme-accent-text text-xs font-bold shadow-md">
-              <Lock className="w-3.5 h-3.5" />
-              <span className="font-khmer-heading">{t.scholarshipLockedBadge}</span>
+            <div className="flex items-center gap-2">
+              <span className="demo-chip text-[9px] font-bold px-2.5 py-1 rounded-full tracking-wider shadow-md">
+                ✦ DEMO
+              </span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full theme-surface border theme-accent-text text-xs font-bold shadow-md">
+                <Lock className="w-3.5 h-3.5" />
+                <span className="font-khmer-heading">{t.scholarshipLockedBadge}</span>
+              </div>
             </div>
-            <div className="text-xs text-white/90 font-mono hidden sm:block">Starts in January 2027</div>
+            <div className="text-xs text-white/90 font-mono hidden sm:block">Full Launch · January 2027</div>
           </div>
         </div>
 
@@ -119,9 +125,9 @@ export const ScholarshipPortalModal: React.FC = () => {
                     <span className="text-[10px] opacity-75">Grade 12+</span>
                   </div>
                   <div className="font-bold font-khmer-heading">
-                    {language === 'km' ? p.nameKm : p.nameEn}
+                    <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
                   </div>
-                  <div className="text-[11px] theme-text-muted">{p.examPrep}</div>
+                  <div className="text-[11px] theme-text-muted"><MathText text={p.examPrep} /></div>
                 </div>
               ))}
             </div>
@@ -171,12 +177,14 @@ export const ScholarshipPortalModal: React.FC = () => {
             <button
               onClick={() => {
                 setIsScholarshipModalOpen(false);
-                setCurrentPortal('bacii');
+                setCurrentPortal('scholarship');
               }}
-              className="px-4 py-2 theme-muted border theme-accent-text text-xs font-semibold rounded-xl flex items-center gap-1.5"
+              className="px-4 py-2 theme-accent-bg text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"
             >
               <GraduationCap className="w-4 h-4" />
-              <span>{t.openBaciiPortal}</span>
+              <span>
+                {language === 'km' ? 'មើល Portal គំរូ (Demo)' : 'Explore the Demo Portal'}
+              </span>
             </button>
           </div>
         </div>

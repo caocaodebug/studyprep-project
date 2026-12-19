@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { MathText } from '../MathText';
 import {
   TrendingUp,
   Award,
@@ -11,8 +12,7 @@ import {
   BookOpen,
   Clock,
   XCircle,
-  Trophy,
-  Gamepad2,
+  Timer,
 } from 'lucide-react';
 
 export const ProgressTab: React.FC = () => {
@@ -27,6 +27,7 @@ export const ProgressTab: React.FC = () => {
     todayAttendance,
     attendanceRecords,
     nextSubjectCutoff,
+    studyMinutesToday,
   } = useApp();
 
   const [draftScores, setDraftScores] = useState<Record<string, string>>(() => {
@@ -134,8 +135,8 @@ export const ProgressTab: React.FC = () => {
         </div>
       </div>
 
-      {/* Top KPI Cards (Including Game Mastery Points) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      {/* Top KPI Cards (Daily Focus, School & Exam Analytics) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="theme-surface border rounded-3xl p-4 sm:p-5 space-y-1">
           <span className="text-xs theme-text-muted flex items-center gap-1.5">
             <Award className="w-4 h-4 theme-accent-text" />
@@ -202,17 +203,25 @@ export const ProgressTab: React.FC = () => {
           </span>
         </div>
 
-        <div className="theme-surface border rounded-3xl p-4 sm:p-5 space-y-1 bg-gradient-to-br from-amber-500/5 to-transparent">
+        <div className="theme-surface border rounded-3xl p-4 sm:p-5 space-y-1 bg-gradient-to-br from-[var(--accent-soft)] to-transparent">
           <span className="text-xs theme-text-muted flex items-center gap-1.5">
-            <Trophy className="w-4 h-4 text-amber-500" />
-            {language === 'km' ? 'Game Mastery' : 'Game Points'}
+            <Timer className="w-4 h-4 theme-accent-text" />
+            {language === 'km' ? 'ការផ្តោតថ្ងៃនេះ' : "Today's Focus"}
           </span>
-          <div className="text-2xl font-mono font-bold text-amber-500">
-            {user.gamePoints || 0}{' '}
-            <span className="text-xs font-normal theme-text-muted">pts</span>
+          <div className="text-2xl font-mono font-bold theme-accent-text">
+            {studyMinutesToday}{' '}
+            <span className="text-xs font-normal theme-text-muted">
+              / {user.studyGoalMinutes || 60} {language === 'km' ? 'នាទី' : 'min'}
+            </span>
           </div>
           <span className="text-[11px] theme-text-muted">
-            {language === 'km' ? 'ជោគជ័យ ១០០% (Clears)' : '100% Clears'}
+            {studyMinutesToday >= (user.studyGoalMinutes || 60)
+              ? language === 'km'
+                ? 'សម្រេចគោលដៅថ្ងៃនេះ ✓'
+                : 'Daily goal reached ✓'
+              : language === 'km'
+              ? `នៅសល់ ${Math.max(0, (user.studyGoalMinutes || 60) - studyMinutesToday)} នាទី`
+              : `${Math.max(0, (user.studyGoalMinutes || 60) - studyMinutesToday)} min to goal`}
           </span>
         </div>
       </div>
@@ -266,9 +275,13 @@ export const ProgressTab: React.FC = () => {
               {Math.min(100, Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100))}%)
             </span>
             <span className="theme-text-muted">
-              {language === 'km'
-                ? `កាលកំណត់មុខវិជ្ជាបន្ទាប់៖ ${nextSubjectCutoff.labelKm} (${nextSubjectCutoff.cutoffTimeStr})`
-                : `Next Subject Cutoff: ${nextSubjectCutoff.labelEn} (${nextSubjectCutoff.cutoffTimeStr})`}
+              <MathText
+                text={
+                  language === 'km'
+                    ? `កាលកំណត់មុខវិជ្ជាបន្ទាប់៖ ${nextSubjectCutoff.labelKm} (${nextSubjectCutoff.cutoffTimeStr})`
+                    : `Next Subject Cutoff: ${nextSubjectCutoff.labelEn} (${nextSubjectCutoff.cutoffTimeStr})`
+                }
+              />
             </span>
           </div>
           <div className="h-3 rounded-full theme-surface border border-[var(--border-cozy)] overflow-hidden">

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { AppProvider, MainPortal, useApp } from './context/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeAtmosphere } from './components/ThemeAtmosphere';
+import { PointerFX } from './components/PointerFX';
 import { GameMenuIntro } from './components/GameMenuIntro';
 import { Navbar } from './components/Navbar';
 import { DashboardView } from './components/DashboardView';
 import { BaciiPortalView } from './components/BaciiPortalView';
+import { ScholarshipPortalView } from './components/ScholarshipPortalView';
 import { FlashcardQuizletView } from './components/FlashcardQuizletView';
 import { CozyStudyRoomWidget } from './components/CozyStudyRoomWidget';
 import { ScholarshipPortalModal } from './components/ScholarshipPortalModal';
@@ -28,6 +30,7 @@ const MainAppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col theme-canvas transition-colors relative overflow-x-clip">
       <ThemeAtmosphere />
+      <PointerFX />
 
       {/* Main app shell with smooth blur-to-clear pop-in transition when leaving the Game Menu */}
       <div
@@ -42,6 +45,7 @@ const MainAppContent: React.FC = () => {
         <main key={currentPortal} className="flex-1 pb-16 game-pop-in">
           {currentPortal === 'dashboard' && <DashboardView />}
           {currentPortal === 'bacii' && <BaciiPortalView />}
+          {currentPortal === 'scholarship' && <ScholarshipPortalView />}
           {currentPortal === 'flashcards' && <FlashcardQuizletView />}
           {currentPortal === 'study-room' && <CozyStudyRoomWidget />}
         </main>
@@ -58,7 +62,7 @@ const MainAppContent: React.FC = () => {
       {!showIntroMenu && currentPortal !== 'study-room' && (
         <button
           onClick={() => setCurrentPortal('study-room')}
-          className="fixed bottom-5 right-5 z-30 p-3.5 theme-surface border border-[var(--border-cozy)] theme-accent-text rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2 group"
+          className="fixed bottom-5 right-5 z-30 p-3.5 theme-surface border border-[var(--border-cozy)] theme-accent-text rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all flex items-center gap-2 group pulse-glow"
           title={t.navStudyRoom}
           aria-label={t.navStudyRoom}
         >

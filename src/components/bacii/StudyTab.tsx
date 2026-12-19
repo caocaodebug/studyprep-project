@@ -1106,7 +1106,9 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                     <div className="theme-muted border rounded-2xl p-10 text-center space-y-3">
                       <Loader2 className="w-8 h-8 animate-spin theme-accent-text mx-auto" />
                       <div className="text-sm font-semibold">
-                        {language === 'km'
+                        <MathText
+                          text={
+                            language === 'km'
                           ? `កំពុងស្វែងរក${videoSearchMode === 'playlist' ? 'បញ្ជីចាក់ (Playlist)' : 'វីដេអូ'} "${
                               videoSearchPrefix === 'bacii'
                                 ? 'បាក់ឌុប'
@@ -1116,7 +1118,9 @@ export const StudyTab: React.FC<Props> = ({ onNavigateTab }) => {
                             } ${activeLesson.titleKm}${activeVideoPart ? ` ភាគ ${activeVideoPart}` : ''}"...`
                           : `Searching verified ${videoSearchMode} for "${activeLesson.titleEn}"${
                               activeVideoPart ? ` Part ${activeVideoPart}` : ''
-                            }...`}
+                            }...`
+                          }
+                        />
                       </div>
                     </div>
                   )}

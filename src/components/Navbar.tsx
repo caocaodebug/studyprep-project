@@ -9,7 +9,6 @@ import {
   Settings,
   Menu,
   X,
-  Lock,
   LogIn,
   Flame,
   CheckCircle2,
@@ -30,7 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
     setBaciiTab,
     setIsAuthModalOpen,
     setIsSettingsOpen,
-    setIsScholarshipModalOpen,
     activeSecondsToday,
     requiredAttendanceSeconds,
     todayAttendance,
@@ -42,16 +40,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
     { id: 'dashboard', label: t.navDashboard, icon: BookOpen },
     { id: 'bacii', label: t.navBacii, icon: GraduationCap },
     { id: 'flashcards', label: t.navFlashcards, icon: Layers },
-    { id: 'scholarship', label: t.navScholarships, icon: Award, isLocked: true },
+    { id: 'scholarship', label: t.navScholarships, icon: Award, isDemo: true },
     { id: 'study-room', label: t.navStudyRoom, icon: Coffee },
   ];
 
-  const handleNavClick = (id: string, isLocked?: boolean) => {
-    if (isLocked) {
-      setIsScholarshipModalOpen(true);
-      setMobileMenuOpen(false);
-      return;
-    }
+  const handleNavClick = (id: string) => {
     setCurrentPortal(id as any);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -59,6 +52,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
 
   return (
     <header className="sticky top-0 z-40 w-full theme-surface border-b border-[var(--border-cozy)] transition-colors">
+      {/* Aurora hairline glow under the header */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[2px] opacity-70"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent, var(--aurora-1), var(--aurora-2), var(--aurora-3), transparent)',
+        }}
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4 md:gap-8 h-16 sm:h-18">
           {/* Zone 1: Wordmark Brand */}
@@ -73,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
             className="flex items-center gap-2.5 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-2xl p-1 shrink-0"
             title={language === 'km' ? 'ផ្ទាំងដើម / បើកម៉ឺនុយហ្គេម' : 'Dashboard / Open Hub Menu'}
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-sm group-hover:scale-105 transition-transform shrink-0 bg-[#1B3553]">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform shrink-0 bg-[#1B3553]">
               <img
                 src="/assets/aistudio/image_a533075e.png"
                 alt="Study Master"
@@ -81,38 +83,43 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
               />
             </div>
             <span className="text-lg sm:text-xl font-khmer-heading font-bold tracking-tight leading-none whitespace-nowrap">
-              {t.brandName}
+              <span className="aurora-text">{t.brandName}</span>
             </span>
           </button>
 
-          {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+          {/* Zone 2: Nav links with animated active pill + glow underline */}
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentPortal === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleNavClick(item.id, item.isLocked)}
-                  className={`relative flex items-center gap-1.5 py-1 whitespace-nowrap shrink-0 transition-colors ${
+                  onClick={() => handleNavClick(item.id)}
+                  className={`relative flex items-center gap-1.5 px-3 py-2 whitespace-nowrap shrink-0 rounded-2xl transition-all duration-200 ${
                     isActive
-                      ? 'theme-accent-text font-semibold'
-                      : 'theme-text-muted hover:text-[var(--text-primary)]'
+                      ? 'theme-accent-soft theme-accent-text font-semibold shadow-[0_0_18px_-4px_var(--accent-soft)]'
+                      : 'theme-text-muted hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
                   <span className={language === 'km' ? 'font-khmer-heading text-sm' : 'font-english text-sm'}>
                     {item.label}
                   </span>
-                  {item.isLocked && (
-                    <span className="flex items-center text-[11px] theme-accent-text opacity-85 ml-0.5">
-                      <Lock className="w-3 h-3 inline mr-0.5" />
-                      2027
+                  {item.isDemo && (
+                    <span className="demo-chip text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none tracking-wide">
+                      DEMO
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute -bottom-2.5 left-0 right-0 h-0.5 theme-accent-bg rounded-full" />
-                  )}
+                  {/* Animated glow underline */}
+                  <span
+                    className={`absolute left-3 right-3 -bottom-0.5 h-0.5 rounded-full origin-left transition-transform duration-300 ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                    style={{
+                      background: 'linear-gradient(90deg, var(--aurora-1), var(--aurora-2), var(--aurora-3))',
+                    }}
+                  />
                 </button>
               );
             })}
@@ -126,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
                 setBaciiTab('progress');
                 setCurrentPortal('bacii');
               }}
-              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition-all whitespace-nowrap ${
+              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition-all whitespace-nowrap hover:-translate-y-0.5 ${
                 todayAttendance.status === 'present'
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                   : 'theme-muted theme-text-muted hover:border-[var(--accent-primary)]'
@@ -140,7 +147,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
               {todayAttendance.status === 'present' ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
               ) : (
-                <Flame className="w-3.5 h-3.5 theme-accent-text" />
+                <Flame className="w-3.5 h-3.5 theme-accent-text streak-flame-animated" />
               )}
               <span>{user.streakDays}d</span>
               <span className="opacity-75">
@@ -177,7 +184,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
 
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 theme-text-muted hover:text-[var(--text-primary)] theme-muted rounded-xl border transition-colors"
+              className="p-2 theme-text-muted hover:text-[var(--text-primary)] hover:rotate-45 theme-muted rounded-xl border transition-all duration-300"
               title={t.navSettings}
               aria-label={t.navSettings}
             >
@@ -187,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
             {user.isLoggedIn ? (
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 theme-muted hover:opacity-90 border rounded-2xl transition-all"
+                className="flex items-center gap-2 pl-1.5 pr-3 py-1 theme-muted hover:opacity-90 hover:-translate-y-0.5 border rounded-2xl transition-all"
                 title={`${user.name} · ${user.email}`}
               >
                 <img
@@ -203,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
             ) : (
               <button
                 onClick={() => setIsAuthModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white theme-accent-bg rounded-xl shadow-xs transition-all whitespace-nowrap"
+                className="magnetic sheen flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white theme-accent-bg rounded-xl shadow-xs transition-all whitespace-nowrap"
               >
                 <LogIn className="w-4 h-4" />
                 <span className="hidden sm:inline">{t.signInWithGoogle}</span>
@@ -231,9 +238,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleNavClick(item.id, item.isLocked)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition-colors ${
-                    isActive ? 'theme-accent-soft theme-accent-text font-semibold' : 'theme-text-muted'
+                  onClick={() => handleNavClick(item.id)}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition-all ${
+                    isActive ? 'theme-accent-soft theme-accent-text font-semibold translate-x-1' : 'theme-text-muted hover:translate-x-1'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -242,10 +249,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHubMenu }) => {
                       {item.label}
                     </span>
                   </div>
-                  {item.isLocked && (
-                    <span className="text-[11px] theme-accent-text flex items-center gap-1">
-                      <Lock className="w-3 h-3" />
-                      Jan 2027
+                  {item.isDemo && (
+                    <span className="demo-chip text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                      DEMO
                     </span>
                   )}
                 </button>

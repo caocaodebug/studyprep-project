@@ -353,6 +353,37 @@ export function normalizeMathInput(raw: string, block: boolean): string {
 }
 
 /**
+ * Converts LaTeX-ish content into readable plain text for contexts that cannot
+ * render KaTeX HTML (e.g. <option> labels, aria-labels, document titles).
+ */
+export function toPlainText(input: string): string {
+  if (!input) return '';
+  const symbolMap: Record<string, string> = {
+    '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\Gamma': 'Γ', '\\delta': 'δ', '\\Delta': 'Δ',
+    '\\epsilon': 'ε', '\\varepsilon': 'ε', '\\zeta': 'ζ', '\\eta': 'η', '\\theta': 'θ', '\\Theta': 'Θ',
+    '\\lambda': 'λ', '\\Lambda': 'Λ', '\\mu': 'μ', '\\nu': 'ν', '\\xi': 'ξ', '\\pi': 'π', '\\Pi': 'Π',
+    '\\rho': 'ρ', '\\sigma': 'σ', '\\Sigma': 'Σ', '\\tau': 'τ', '\\phi': 'φ', '\\Phi': 'Φ', '\\varphi': 'φ',
+    '\\chi': 'χ', '\\psi': 'ψ', '\\Psi': 'Ψ', '\\omega': 'ω', '\\Omega': 'Ω',
+    '\\times': '×', '\\div': '÷', '\\pm': '±', '\\mp': '∓', '\\cdot': '·', '\\to': '→',
+    '\\rightarrow': '→', '\\implies': '⟹', '\\iff': '⟺', '\\infty': '∞', '\\circ': '°',
+    '\\le': '≤', '\\ge': '≥', '\\neq': '≠', '\\approx': '≈', '\\equiv': '≡',
+  };
+  let text = recoverLatexControlChars(input);
+  // Drop $ delimiters but keep inner content
+  text = text.replace(/\$\$?/g, '');
+  // \frac{a}{b} -> (a)/(b), \sqrt{x} -> √(x)
+  text = text.replace(/\\(?:dfrac|tfrac|frac)\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+  text = text.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+  // \text{...} / \mathrm{...} / \mathbf{...} -> inner content
+  text = text.replace(/\\(?:text|mathrm|mathbf|operatorname|textbf)\{([^{}]*)\}/g, '$1');
+  // Named symbols
+  text = text.replace(/\\[a-zA-Z]+/g, (m) => symbolMap[m] ?? '');
+  // Braces used for grouping -> drop; exponents/subscripts flattened: x^{2} -> x^2, H_{2}O -> H2O
+  text = text.replace(/[{}]/g, '');
+  return text.replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
  * Renders mixed Khmer / English prose containing inline `$...$` and display `$$...$$`
  * LaTeX math segments cleanly via KaTeX.
  */

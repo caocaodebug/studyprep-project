@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Layers,
   Coffee,
+  Award,
   ArrowRight,
   Palette,
   Sparkles,
@@ -17,10 +18,10 @@ interface Props {
 }
 
 const THEME_CYCLE: Array<{ id: CozyTheme; labelKm: string; labelEn: string }> = [
-  { id: 'warm-latte', labelKm: 'ស្លឹកឈើមាស', labelEn: 'Autumn Leaves' },
-  { id: 'matcha-linen', labelKm: 'ផ្កាសាគូរ៉ា', labelEn: 'Blossom Mist' },
-  { id: 'midnight-mocha', labelKm: 'គោមភ្លើងរាត្រី', labelEn: 'Lantern Stars' },
-  { id: 'deep-forest', labelKm: 'អំពិលអំពែក', labelEn: 'Firefly Forest' },
+  { id: 'aurora-dawn', labelKm: 'ពន្លឺអរ៉ូរ៉ា', labelEn: 'Aurora Dawn' },
+  { id: 'blossom-dusk', labelKm: 'ច្រាំងផ្កាថ្ងៃលិច', labelEn: 'Blossom Dusk' },
+  { id: 'midnight-nebula', labelKm: 'រាត្រីអរ៉ូរ៉ា', labelEn: 'Midnight Nebula' },
+  { id: 'emerald-tide', labelKm: 'ទឹកបៃតងភ្លឺខែ', labelEn: 'Emerald Tide' },
 ];
 
 export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
@@ -67,12 +68,13 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
     descKm: string;
     descEn: string;
     icon: React.ElementType;
+    demo?: boolean;
   }> = [
     {
       id: 'dashboard',
       titleKm: 'ផ្ទាំងដើម',
       titleEn: 'Home Sanctuary',
-      descKm: 'ទិដ្ឋភាពទូទៅ និងមុខវិជ្ជាទាំង ៦',
+      descKm: 'រាប់ថយក្រោយ & មុខវិជ្ជាទាំង ៦',
       descEn: 'Countdown, streak & 6 subjects',
       icon: BookOpen,
     },
@@ -80,9 +82,18 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
       id: 'bacii',
       titleKm: 'ត្រៀមបាក់ឌុប',
       titleEn: 'BACII Portal',
-      descKm: 'Warm-up · មេរៀន · ជំនួយ · ប្រឡង',
-      descEn: 'Warm-up · Study · Helper · Exam',
+      descKm: 'កាលវិភាគ · មេរៀន · ជំនួយ · ប្រឡង',
+      descEn: 'Schedule · Study · Helper · Exam',
       icon: GraduationCap,
+    },
+    {
+      id: 'scholarship',
+      titleKm: 'អាហារូបករណ៍',
+      titleEn: 'Scholarship Portal',
+      descKm: 'កម្មវិធី · ផែនការ · តាមដានពាក្យ',
+      descEn: 'Programs · Roadmap · Tracker',
+      icon: Award,
+      demo: true,
     },
     {
       id: 'flashcards',
@@ -105,23 +116,24 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
   return (
     <div
       onClick={() => handleLaunch()}
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-xl bg-black/25 dark:bg-black/55 transition-opacity duration-200 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-xl transition-opacity duration-200 ${
         isLeaving ? 'opacity-0' : 'opacity-100'
       }`}
+      style={{ background: 'linear-gradient(160deg, rgba(10, 8, 30, 0.32), var(--bubble-glow-1), rgba(10, 8, 30, 0.42))' }}
       role="dialog"
       aria-modal="true"
       aria-label="Study Master Menu"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`game-modal-pop game-panel w-full max-w-2xl p-6 sm:p-8 space-y-6 transition-transform duration-200 ${
+        className={`game-modal-pop game-panel aurora-border w-full max-w-2xl p-6 sm:p-8 space-y-6 transition-transform duration-200 ${
           isLeaving ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
         {/* Top Emblem + Quick Theme & Streak Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl overflow-hidden border border-[var(--border-cozy)] shadow-sm shrink-0 bg-[#1B3553]">
+            <div className="w-11 h-11 rounded-2xl overflow-hidden border border-[var(--border-cozy)] shadow-sm shrink-0 bg-[#1B3553] pulse-glow">
               <img
                 src="/assets/aistudio/image_a533075e.png"
                 alt="Study Master"
@@ -130,7 +142,7 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
             </div>
             <div>
               <div className="font-khmer-heading font-bold text-lg leading-tight">
-                {t.brandName}
+                <span className="aurora-text">{t.brandName}</span>
               </div>
               <div className="text-xs theme-text-muted">
                 {language === 'km'
@@ -144,7 +156,7 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
             <button
               type="button"
               onClick={() => setTheme(nextThemeMeta.id)}
-              className="px-3 py-1.5 rounded-2xl theme-muted border text-xs font-medium flex items-center gap-1.5 hover:border-[var(--accent-primary)] transition-colors"
+              className="magnetic px-3 py-1.5 rounded-2xl theme-muted border text-xs font-medium flex items-center gap-1.5 hover:border-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
               title={language === 'km' ? 'ប្ដូរស្បែកបរិយាកាស' : 'Switch atmospheric theme'}
             >
               <Palette className="w-3.5 h-3.5 theme-accent-text" />
@@ -167,23 +179,23 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
           </div>
         </div>
 
-        {/* Welcome Message (Normal, Clean Typography) */}
+        {/* Welcome Message */}
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold theme-accent-text">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{language === 'km' ? 'សូមស្វាគមន៍មកកាន់បន្ទប់សិក្សា' : 'Welcome to your sanctuary'}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-            {t.welcomeBack}, <span className="theme-accent-text">{user.name}</span>
+            {t.welcomeBack}, <span className="aurora-text">{user.name}</span>
           </h2>
           <p className="text-xs sm:text-sm theme-text-muted">
             {language === 'km'
-              ? 'ជ្រើសរើសមុខងារខាងក្រោមដើម្បីចាប់ផ្ដើមវគ្គសិក្សារបស់អ្នក។'
+              ? 'ជ្រើសរើសទិសដៅខាងក្រោមដើម្បីចាប់ផ្ដើមវគ្គសិក្សារបស់អ្នក។'
               : 'Choose a destination below or enter straight into your study space.'}
           </p>
         </div>
 
-        {/* 4 Cozy Game-Menu Destination Tiles */}
+        {/* Cozy Game-Menu Destination Tiles */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {quickPortals.map((item) => {
             const Icon = item.icon;
@@ -192,20 +204,25 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
                 key={item.id}
                 type="button"
                 onClick={() => handleLaunch(item.id)}
-                className="game-tile p-4 text-left flex items-center gap-3.5 group"
+                className="tilt-card game-tile sheen p-4 text-left flex items-center gap-3.5 group"
               >
-                <div className="w-11 h-11 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <div className="w-11 h-11 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-transform">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-khmer-heading font-bold text-sm truncate">
+                  <div className="font-khmer-heading font-bold text-sm truncate flex items-center gap-1.5">
                     {language === 'km' ? item.titleKm : item.titleEn}
+                    {item.demo && (
+                      <span className="demo-chip text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                        DEMO
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs theme-text-muted truncate mt-0.5">
                     {language === 'km' ? item.descKm : item.descEn}
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 theme-text-muted group-hover:theme-accent-text group-hover:translate-x-0.5 transition-all shrink-0" />
+                <ArrowRight className="w-4 h-4 theme-text-muted group-hover:theme-accent-text group-hover:translate-x-1 transition-all shrink-0" />
               </button>
             );
           })}
@@ -219,7 +236,7 @@ export const GameMenuIntro: React.FC<Props> = ({ isOpen, onEnter }) => {
           <button
             type="button"
             onClick={() => handleLaunch()}
-            className="px-6 py-3 rounded-2xl theme-accent-bg text-white text-sm font-semibold flex items-center gap-2 ml-auto"
+            className="magnetic sheen px-6 py-3 rounded-2xl theme-accent-bg text-white text-sm font-semibold flex items-center gap-2 ml-auto"
           >
             <span>{language === 'km' ? 'ចូលរៀនឥឡូវនេះ' : 'Enter Sanctuary'}</span>
             <ArrowRight className="w-4 h-4" />

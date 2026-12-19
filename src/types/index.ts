@@ -10,12 +10,12 @@ export type SubjectId =
   | 'khmer'
   | 'english';
 
-// 2 medium-bright lofty cozy themes + 2 dark lofty cozy themes
+// 2 medium-bright lofty aurora themes + 2 dark lofty aurora themes
 export type CozyTheme =
-  | 'warm-latte'
-  | 'matcha-linen'
-  | 'midnight-mocha'
-  | 'deep-forest';
+  | 'aurora-dawn'
+  | 'blossom-dusk'
+  | 'midnight-nebula'
+  | 'emerald-tide';
 
 export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
 
@@ -30,7 +30,6 @@ export interface UserProfile {
   studyGoalMinutes: number;
   streakDays: number;
   studyMinutesToday: number;
-  gamePoints?: number;
   isLoggedIn: boolean;
   theme: CozyTheme;
   fontSize: FontSizePreference;

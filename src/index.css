@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@property --aurora-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @layer base {
   :root {
     --font-heading: 'Preahvihear', cursive, serif;
@@ -8,107 +14,107 @@
     --font-english: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --base-font-size: 15.5px;
 
-    /* Medium-Bright 1: Golden Autumn Courtyard (Falling Autumn Leaves) */
-    --bg-canvas: #F1DFC4;
-    --bg-surface: rgba(255, 249, 238, 0.9);
-    --bg-surface-solid: #FFF9EE;
-    --bg-muted: rgba(242, 224, 194, 0.78);
-    --border-cozy: rgba(186, 134, 78, 0.34);
-    --text-primary: #2D1C10;
-    --text-secondary: #6F4E34;
-    --accent-primary: #BF5B17;
-    --accent-hover: #9C460D;
-    --accent-soft: rgba(217, 119, 6, 0.14);
-    --bubble-bg: rgba(255, 245, 227, 0.92);
-    --bubble-glow-1: rgba(217, 119, 6, 0.22);
-    --bubble-glow-2: rgba(180, 83, 9, 0.15);
-    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-    --tactile-lip: 0 3px 0 rgba(120, 53, 15, 0.28);
-    --elevation-soft: 0 14px 36px -14px rgba(84, 42, 12, 0.16), 0 4px 12px -4px rgba(84, 42, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-    --elevation-lift: 0 22px 44px -14px rgba(84, 42, 12, 0.22), 0 8px 18px -6px rgba(84, 42, 12, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    /* Medium-Bright 1: Aurora Dawn (Pearl Sky · Falling Stardust · Prism Glass) */
+    --bg-canvas: #E8ECF9;
+    --bg-surface: rgba(255, 255, 255, 0.72);
+    --bg-surface-solid: #F6F7FF;
+    --bg-muted: rgba(224, 228, 248, 0.8);
+    --border-cozy: rgba(124, 108, 224, 0.22);
+    --text-primary: #23204A;
+    --text-secondary: #5B548A;
+    --accent-primary: #7C5CFF;
+    --accent-hover: #6846E8;
+    --accent-soft: rgba(124, 92, 255, 0.14);
+    --bubble-bg: rgba(246, 246, 255, 0.9);
+    --bubble-glow-1: rgba(45, 212, 191, 0.22);
+    --bubble-glow-2: rgba(192, 132, 252, 0.26);
+    --aurora-1: #2DD4BF;
+    --aurora-2: #7C5CFF;
+    --aurora-3: #F472B6;
+    --cursor-glow: rgba(124, 92, 255, 0.26);
+    --selection-bg: rgba(124, 92, 255, 0.24);
+    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --tactile-lip: 0 3px 0 rgba(76, 55, 180, 0.26);
+    --elevation-soft: 0 14px 36px -14px rgba(66, 52, 140, 0.18), 0 4px 12px -4px rgba(66, 52, 140, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --elevation-lift: 0 22px 48px -14px rgba(76, 58, 190, 0.26), 0 8px 20px -6px rgba(76, 58, 190, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
   }
 
-  html.theme-warm-latte {
-    --bg-canvas: #F1DFC4;
-    --bg-surface: rgba(255, 249, 238, 0.9);
-    --bg-surface-solid: #FFF9EE;
-    --bg-muted: rgba(242, 224, 194, 0.78);
-    --border-cozy: rgba(186, 134, 78, 0.34);
-    --text-primary: #2D1C10;
-    --text-secondary: #6F4E34;
-    --accent-primary: #BF5B17;
-    --accent-hover: #9C460D;
-    --accent-soft: rgba(217, 119, 6, 0.14);
-    --bubble-bg: rgba(255, 245, 227, 0.92);
-    --bubble-glow-1: rgba(217, 119, 6, 0.22);
-    --bubble-glow-2: rgba(180, 83, 9, 0.15);
-    --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-    --tactile-lip: 0 3px 0 rgba(120, 53, 15, 0.28);
-    --elevation-soft: 0 14px 36px -14px rgba(84, 42, 12, 0.16), 0 4px 12px -4px rgba(84, 42, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-    --elevation-lift: 0 22px 44px -14px rgba(84, 42, 12, 0.22), 0 8px 18px -6px rgba(84, 42, 12, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  }
-
-  /* Medium-Bright 2: Blossom Terrace (Sakura Petals & Mint Breeze) */
-  html.theme-matcha-linen {
-    --bg-canvas: #DDECE4;
-    --bg-surface: rgba(247, 252, 249, 0.9);
-    --bg-surface-solid: #F7FCF9;
-    --bg-muted: rgba(217, 236, 225, 0.78);
-    --border-cozy: rgba(84, 145, 114, 0.3);
-    --text-primary: #172B23;
-    --text-secondary: #48695B;
-    --accent-primary: #257D58;
-    --accent-hover: #1A6243;
-    --accent-soft: rgba(37, 125, 88, 0.13);
-    --bubble-bg: rgba(240, 250, 245, 0.92);
-    --bubble-glow-1: rgba(52, 168, 120, 0.18);
-    --bubble-glow-2: rgba(244, 114, 182, 0.14);
+  /* Medium-Bright 2: Blossom Dusk (Peach Dusk · Falling Petals · Honey Glow) */
+  html.theme-blossom-dusk {
+    --bg-canvas: #F7E0D6;
+    --bg-surface: rgba(255, 250, 246, 0.78);
+    --bg-surface-solid: #FFF5EE;
+    --bg-muted: rgba(248, 217, 205, 0.82);
+    --border-cozy: rgba(214, 103, 118, 0.26);
+    --text-primary: #3E1E2B;
+    --text-secondary: #8C4B5B;
+    --accent-primary: #E2536B;
+    --accent-hover: #C9415A;
+    --accent-soft: rgba(226, 83, 107, 0.13);
+    --bubble-bg: rgba(255, 243, 236, 0.92);
+    --bubble-glow-1: rgba(251, 146, 120, 0.28);
+    --bubble-glow-2: rgba(251, 191, 36, 0.22);
+    --aurora-1: #FB923C;
+    --aurora-2: #F472B6;
+    --aurora-3: #FBBF24;
+    --cursor-glow: rgba(251, 146, 120, 0.3);
+    --selection-bg: rgba(226, 83, 107, 0.24);
     --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.82);
-    --tactile-lip: 0 3px 0 rgba(20, 83, 55, 0.26);
-    --elevation-soft: 0 14px 36px -14px rgba(18, 52, 36, 0.14), 0 4px 12px -4px rgba(18, 52, 36, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    --elevation-lift: 0 22px 44px -14px rgba(18, 52, 36, 0.2), 0 8px 18px -6px rgba(18, 52, 36, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --tactile-lip: 0 3px 0 rgba(158, 52, 68, 0.26);
+    --elevation-soft: 0 14px 36px -14px rgba(128, 52, 58, 0.16), 0 4px 12px -4px rgba(128, 52, 58, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    --elevation-lift: 0 22px 48px -14px rgba(150, 58, 66, 0.24), 0 8px 20px -6px rgba(150, 58, 66, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  /* Dark 1: Starlit Lantern Loft (Twilight Plum + Floating Golden Lantern Sparks) */
-  html.theme-midnight-mocha {
-    --bg-canvas: #13101B;
-    --bg-surface: rgba(33, 27, 45, 0.88);
-    --bg-surface-solid: #211B2D;
-    --bg-muted: rgba(45, 37, 61, 0.82);
-    --border-cozy: rgba(154, 120, 184, 0.24);
-    --text-primary: #F6ECE1;
-    --text-secondary: #C5B6CF;
-    --accent-primary: #EAA34B;
-    --accent-hover: #D48D33;
-    --accent-soft: rgba(234, 163, 75, 0.16);
-    --bubble-bg: rgba(40, 32, 54, 0.9);
-    --bubble-glow-1: rgba(234, 163, 75, 0.16);
-    --bubble-glow-2: rgba(139, 92, 246, 0.14);
-    --inner-highlight: inset 0 1px 0 rgba(255, 236, 210, 0.12);
+  /* Dark 1: Midnight Nebula (Indigo Cosmos · Shooting Stars · Aurora Veil) */
+  html.theme-midnight-nebula {
+    --bg-canvas: #0B0A20;
+    --bg-surface: rgba(27, 24, 58, 0.86);
+    --bg-surface-solid: #1B183A;
+    --bg-muted: rgba(39, 34, 74, 0.85);
+    --border-cozy: rgba(139, 92, 246, 0.28);
+    --text-primary: #EFEDFF;
+    --text-secondary: #B0A8D8;
+    --accent-primary: #A78BFA;
+    --accent-hover: #8B6FF0;
+    --accent-soft: rgba(167, 139, 250, 0.18);
+    --bubble-bg: rgba(32, 28, 66, 0.9);
+    --bubble-glow-1: rgba(139, 92, 246, 0.3);
+    --bubble-glow-2: rgba(34, 211, 238, 0.2);
+    --aurora-1: #22D3EE;
+    --aurora-2: #A78BFA;
+    --aurora-3: #F472B6;
+    --cursor-glow: rgba(167, 139, 250, 0.32);
+    --selection-bg: rgba(167, 139, 250, 0.32);
+    --inner-highlight: inset 0 1px 0 rgba(220, 210, 255, 0.12);
     --tactile-lip: 0 3px 0 rgba(0, 0, 0, 0.45);
-    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 220, 0.1);
-    --elevation-lift: 0 24px 48px -14px rgba(0, 0, 0, 0.78), 0 8px 20px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 240, 220, 0.16);
+    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(220, 210, 255, 0.1);
+    --elevation-lift: 0 24px 52px -14px rgba(0, 0, 0, 0.78), 0 8px 22px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(220, 210, 255, 0.16);
   }
 
-  /* Dark 2: Moonlit Firefly Forest (Deep Moss Teal + Bioluminescent Fireflies) */
-  html.theme-deep-forest {
-    --bg-canvas: #0C1614;
-    --bg-surface: rgba(22, 38, 34, 0.88);
-    --bg-surface-solid: #162622;
-    --bg-muted: rgba(31, 53, 47, 0.82);
-    --border-cozy: rgba(82, 183, 136, 0.24);
-    --text-primary: #E7F4EE;
-    --text-secondary: #A6C6B8;
-    --accent-primary: #4CC890;
-    --accent-hover: #36B07A;
-    --accent-soft: rgba(76, 200, 144, 0.16);
-    --bubble-bg: rgba(26, 46, 40, 0.9);
-    --bubble-glow-1: rgba(76, 200, 144, 0.15);
-    --bubble-glow-2: rgba(163, 230, 53, 0.1);
-    --inner-highlight: inset 0 1px 0 rgba(220, 255, 238, 0.11);
+  /* Dark 2: Emerald Tide (Bioluminescent Lagoon · Fireflies · Moon Halo) */
+  html.theme-emerald-tide {
+    --bg-canvas: #06211C;
+    --bg-surface: rgba(12, 42, 36, 0.88);
+    --bg-surface-solid: #0C2A24;
+    --bg-muted: rgba(19, 58, 49, 0.85);
+    --border-cozy: rgba(45, 212, 167, 0.26);
+    --text-primary: #E2F7F0;
+    --text-secondary: #93C6B6;
+    --accent-primary: #2DD4A7;
+    --accent-hover: #22B98F;
+    --accent-soft: rgba(45, 212, 167, 0.16);
+    --bubble-bg: rgba(15, 48, 41, 0.9);
+    --bubble-glow-1: rgba(45, 212, 167, 0.22);
+    --bubble-glow-2: rgba(34, 211, 238, 0.16);
+    --aurora-1: #2DD4A7;
+    --aurora-2: #22D3EE;
+    --aurora-3: #A3E635;
+    --cursor-glow: rgba(45, 212, 167, 0.3);
+    --selection-bg: rgba(45, 212, 167, 0.3);
+    --inner-highlight: inset 0 1px 0 rgba(210, 255, 240, 0.11);
     --tactile-lip: 0 3px 0 rgba(0, 0, 0, 0.48);
-    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(220, 255, 238, 0.09);
-    --elevation-lift: 0 24px 48px -14px rgba(0, 0, 0, 0.78), 0 8px 20px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(220, 255, 238, 0.15);
+    --elevation-soft: 0 16px 38px -14px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(210, 255, 240, 0.09);
+    --elevation-lift: 0 24px 52px -14px rgba(0, 0, 0, 0.78), 0 8px 22px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(210, 255, 240, 0.15);
   }
 
   html {
@@ -119,18 +125,30 @@
     font-family: var(--font-body);
     background-color: var(--bg-canvas);
     background-image:
-      radial-gradient(ellipse 74% 52% at 10% 4%, var(--bubble-glow-1), transparent 72%),
-      radial-gradient(ellipse 62% 46% at 92% 16%, var(--bubble-glow-2), transparent 70%);
+      radial-gradient(ellipse 78% 54% at 8% 2%, var(--bubble-glow-1), transparent 72%),
+      radial-gradient(ellipse 66% 48% at 94% 14%, var(--bubble-glow-2), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 108%, var(--bubble-glow-1), transparent 74%);
     background-attachment: fixed;
     color: var(--text-primary);
     line-height: 1.65;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0.35s ease, color 0.25s ease;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, .font-heading {
     font-family: var(--font-heading);
     letter-spacing: 0.01em;
     text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -146,6 +164,9 @@
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
+/* ============================================================
+   THEME SURFACES — airy glass panels with lofty elevation
+   ============================================================ */
 .theme-canvas {
   background-color: transparent;
   color: var(--text-primary);
@@ -154,8 +175,8 @@
 .theme-surface {
   background-color: var(--bg-surface);
   border-color: var(--border-cozy);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
   box-shadow: var(--elevation-soft);
 }
 
@@ -193,10 +214,12 @@
   background-color: var(--accent-soft);
 }
 
-/* Cozy Game-Menu Surfaces, Lofty Bubble Geometry & Tactile Motion */
+/* ============================================================
+   LOFTY MYSTERY PANELS — rounded, glassy, alive on hover
+   ============================================================ */
 .cozy-card {
   border-radius: 2rem;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .lofty-elevation {
@@ -208,26 +231,47 @@
 }
 
 .game-panel {
+  position: relative;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-cozy);
   border-radius: 2.1rem;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
   box-shadow: var(--elevation-soft);
+  overflow: hidden;
+}
+
+/* Soft aurora bloom that breathes at the panel edge */
+.game-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(130deg, var(--aurora-1), transparent 32%, transparent 68%, var(--aurora-3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: aurora-breathe 9s ease-in-out infinite;
 }
 
 .game-tile {
+  position: relative;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-cozy);
   border-radius: 1.9rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
   box-shadow: var(--elevation-soft);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+  overflow: hidden;
 }
 
 .game-tile:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
   box-shadow: var(--elevation-lift);
   border-color: var(--accent-primary);
 }
@@ -241,18 +285,185 @@
   border: 1px solid var(--border-cozy);
   border-radius: 1.55rem 1.85rem 1.55rem 1.35rem;
   box-shadow: var(--elevation-soft);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
 }
 
 .bubble-callout:hover {
   transform: translateY(-2px);
+  box-shadow: var(--elevation-lift);
 }
 
-/* Game-Menu Pop-In Effect */
+/* ============================================================
+   AURORA SIGNATURE EFFECTS
+   ============================================================ */
+
+/* Animated aurora gradient headline text */
+.aurora-text {
+  background: linear-gradient(100deg, var(--aurora-1), var(--aurora-2), var(--aurora-3), var(--aurora-1));
+  background-size: 280% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aurora-text-shift 10s ease-in-out infinite;
+}
+
+/* Rotating aurora gradient border ring (featured cards) */
+.aurora-border {
+  position: relative;
+}
+
+.aurora-border::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--aurora-angle, 0deg), var(--aurora-1), var(--aurora-2), var(--aurora-3), var(--aurora-1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.85;
+  pointer-events: none;
+  animation: aurora-spin 7s linear infinite;
+}
+
+/* Light sweep on hover (panels, buttons, tiles) */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  width: 32%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-280%) skewX(-18deg);
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.sheen:hover::after {
+  transform: translateX(480%) skewX(-18deg);
+}
+
+/* 3D tilt + mouse-follow glow spotlight (JS sets --rx/--ry/--mx/--my) */
+.tilt-card {
+  position: relative;
+  transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.tilt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(24rem circle at var(--mx, 50%) var(--my, 50%), var(--bubble-glow-1), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.tilt-card:hover::after {
+  opacity: 1;
+}
+
+/* Magnetic pull button (JS sets --tx/--ty) */
+.magnetic {
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+/* Shimmering gradient progress fill */
+.progress-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.5) 50%, transparent 75%);
+  transform: translateX(-100%);
+  animation: shimmer-slide 2.6s ease-in-out infinite;
+}
+
+/* Demo badge with living aurora gradient */
+.demo-chip {
+  background: linear-gradient(120deg, var(--aurora-1), var(--aurora-2), var(--aurora-3), var(--aurora-1));
+  background-size: 260% 100%;
+  animation: aurora-text-shift 7s ease-in-out infinite;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+/* Gentle pulsing halo for active states */
+.pulse-glow {
+  animation: pulse-glow 3.2s ease-in-out infinite;
+}
+
+/* Scroll reveal entrance */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Cursor aura + sparkle trail */
+.cursor-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--cursor-glow), transparent 65%);
+  pointer-events: none;
+  z-index: 5;
+  transform: translate3d(var(--cx, -500px), var(--cy, -500px), 0);
+  transition: opacity 0.4s ease;
+  opacity: 0;
+}
+
+body.cursor-active .cursor-aura {
+  opacity: 1;
+}
+
+.sparkle-trail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--aurora-2), var(--aurora-3));
+  pointer-events: none;
+  z-index: 60;
+  animation: sparkle-fade 0.85s ease-out forwards;
+}
+
+/* ============================================================
+   ENTRANCE & AMBIENT MOTION
+   ============================================================ */
 @keyframes game-pop-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.955);
+    transform: translate3d(0, 16px, 0) scale(0.955);
   }
   100% {
     opacity: 1;
@@ -261,13 +472,13 @@
 }
 
 .game-pop-in {
-  animation: game-pop-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: game-pop-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes game-modal-pop {
   0% {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.91);
+    transform: translate3d(0, 26px, 0) scale(0.9);
   }
   100% {
     opacity: 1;
@@ -276,7 +487,7 @@
 }
 
 .game-modal-pop {
-  animation: game-modal-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: game-modal-pop 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes gentle-float {
@@ -284,7 +495,7 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -10px, 0);
+    transform: translate3d(0, -12px, 0);
   }
 }
 
@@ -298,78 +509,219 @@
   animation: gentle-float 14s ease-in-out 2.5s infinite;
 }
 
-/* Seasonal Atmosphere Particle Animations (Compositor-Only) */
+@keyframes aurora-text-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes aurora-spin {
+  to {
+    --aurora-angle: 360deg;
+  }
+}
+
+@keyframes aurora-breathe {
+  0%, 100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes shimmer-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%, 100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 22px 4px var(--accent-soft);
+  }
+}
+
+@keyframes sparkle-fade {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sx, 10px), var(--sy, 26px), 0) scale(0.15);
+  }
+}
+
+/* Aurora sky ribbons drifting overhead */
+@keyframes aurora-ribbon-a {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-8deg) scaleY(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(6%, 3%, 0) rotate(-2deg) scaleY(1.25);
+    opacity: 0.85;
+  }
+}
+
+@keyframes aurora-ribbon-b {
+  0%, 100% {
+    transform: translate3d(3%, 2%, 0) rotate(6deg) scaleY(1.1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(-7%, -3%, 0) rotate(-4deg) scaleY(0.9);
+    opacity: 0.78;
+  }
+}
+
+.aurora-ribbon-a {
+  animation: aurora-ribbon-a 17s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.aurora-ribbon-b {
+  animation: aurora-ribbon-b 21s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* ============================================================
+   ATMOSPHERE PARTICLES (Compositor-only transforms)
+   ============================================================ */
 .atmosphere-particle {
   position: absolute;
   top: -8%;
   will-change: transform, opacity;
 }
 
-@keyframes leaf-fall-sway-a {
+@keyframes fall-sway-a {
   0% {
     transform: translate3d(0, -5vh, 0) rotate(0deg);
     opacity: 0;
   }
   10% {
-    opacity: 0.82;
+    opacity: 0.85;
   }
   50% {
-    transform: translate3d(38px, 52vh, 0) rotate(145deg);
-    opacity: 0.78;
+    transform: translate3d(38px, 52vh, 0) rotate(150deg);
+    opacity: 0.8;
   }
   90% {
-    opacity: 0.65;
+    opacity: 0.6;
   }
   100% {
-    transform: translate3d(-18px, 110vh, 0) rotate(290deg);
+    transform: translate3d(-18px, 110vh, 0) rotate(295deg);
     opacity: 0;
   }
 }
 
-@keyframes leaf-fall-sway-b {
+@keyframes fall-sway-b {
   0% {
     transform: translate3d(0, -5vh, 0) rotate(20deg);
     opacity: 0;
   }
   12% {
-    opacity: 0.75;
+    opacity: 0.78;
   }
   55% {
-    transform: translate3d(-44px, 55vh, 0) rotate(-130deg);
-    opacity: 0.72;
+    transform: translate3d(-46px, 55vh, 0) rotate(-135deg);
+    opacity: 0.75;
   }
   100% {
-    transform: translate3d(26px, 110vh, 0) rotate(-255deg);
+    transform: translate3d(26px, 110vh, 0) rotate(-260deg);
     opacity: 0;
   }
 }
 
-@keyframes leaf-fall-sway-c {
+@keyframes fall-sway-c {
   0% {
     transform: translate3d(0, -5vh, 0) rotate(-15deg);
     opacity: 0;
   }
   15% {
-    opacity: 0.78;
+    opacity: 0.8;
   }
   48% {
-    transform: translate3d(28px, 50vh, 0) rotate(110deg);
-    opacity: 0.7;
+    transform: translate3d(30px, 50vh, 0) rotate(115deg);
+    opacity: 0.72;
   }
   100% {
-    transform: translate3d(-32px, 110vh, 0) rotate(235deg);
+    transform: translate3d(-32px, 110vh, 0) rotate(240deg);
     opacity: 0;
   }
 }
 
-.leaf-fall-a { animation: leaf-fall-sway-a 14s linear infinite; }
-.leaf-fall-b { animation: leaf-fall-sway-b 16s linear infinite; }
-.leaf-fall-c { animation: leaf-fall-sway-c 15s linear infinite; }
+.fall-a { animation: fall-sway-a 14s linear infinite; }
+.fall-b { animation: fall-sway-b 16s linear infinite; }
+.fall-c { animation: fall-sway-c 15s linear infinite; }
 
-.petal-drift-a { animation: leaf-fall-sway-a 15s ease-in-out infinite; }
-.petal-drift-b { animation: leaf-fall-sway-b 17s ease-in-out infinite; }
-.petal-drift-c { animation: leaf-fall-sway-c 16s ease-in-out infinite; }
+/* Stardust motes drifting down with a slow twinkle */
+@keyframes stardust-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  55% {
+    transform: translate3d(24px, 52vh, 0) scale(1.05);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-12px, 112vh, 0) scale(0.5);
+    opacity: 0;
+  }
+}
 
+.stardust-fall-a { animation: stardust-fall 12s ease-in-out infinite; }
+.stardust-fall-b { animation: stardust-fall 15s ease-in-out infinite; }
+.stardust-fall-c { animation: stardust-fall 13.5s ease-in-out infinite; }
+
+/* Shooting stars streaking across the sky */
+@keyframes shooting-star {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(18deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  18% {
+    transform: translate3d(-320px, 130px, 0) rotate(18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-320px, 130px, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.shooting-star {
+  position: absolute;
+  width: 110px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95));
+  filter: drop-shadow(0 0 6px var(--aurora-1));
+  will-change: transform, opacity;
+  animation: shooting-star 7s ease-in infinite;
+}
+
+/* Rising embers & spores */
 .atmosphere-ember {
   position: absolute;
   bottom: -6%;
@@ -417,26 +769,28 @@
 .ember-rise-b { animation: ember-rise-b 15s ease-in-out infinite; }
 .ember-rise-c { animation: ember-rise-a 14s ease-in-out infinite; }
 
+/* Twinkling stars */
 .atmosphere-star {
   position: absolute;
   border-radius: 999px;
-  background-color: #FEF3C7;
-  box-shadow: 0 0 8px rgba(254, 243, 199, 0.75);
+  background-color: #FDF6FF;
+  box-shadow: 0 0 9px rgba(220, 205, 255, 0.8);
   will-change: opacity, transform;
   animation: star-twinkle 4.2s ease-in-out infinite;
 }
 
 @keyframes star-twinkle {
   0%, 100% {
-    opacity: 0.2;
+    opacity: 0.18;
     transform: scale(0.85);
   }
   50% {
-    opacity: 0.92;
-    transform: scale(1.25);
+    opacity: 0.95;
+    transform: scale(1.3);
   }
 }
 
+/* Bioluminescent fireflies */
 .atmosphere-firefly {
   position: absolute;
   border-radius: 999px;
@@ -450,7 +804,7 @@
   }
   35% {
     transform: translate3d(18px, -22px, 0) scale(1.18);
-    opacity: 0.9;
+    opacity: 0.95;
   }
   70% {
     transform: translate3d(-14px, -10px, 0) scale(0.95);
@@ -465,7 +819,7 @@
   }
   45% {
     transform: translate3d(-22px, -18px, 0) scale(1.2);
-    opacity: 0.88;
+    opacity: 0.92;
   }
   75% {
     transform: translate3d(12px, 14px, 0) scale(0.85);
@@ -477,6 +831,7 @@
 .firefly-float-b { animation: firefly-float-b 9s ease-in-out infinite; }
 .firefly-float-c { animation: firefly-float-a 10s ease-in-out infinite; }
 
+/* Streak flame flicker */
 @keyframes streak-flame-flicker {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1) rotate(-2deg);
@@ -498,6 +853,9 @@
   animation: streak-flame-flicker 1.9s ease-in-out infinite;
 }
 
+/* ============================================================
+   ACCESSIBILITY & POLISH
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb,
   .ambient-orb-delayed,
@@ -506,6 +864,15 @@
   .atmosphere-ember,
   .atmosphere-star,
   .atmosphere-firefly,
+  .shooting-star,
+  .aurora-ribbon-a,
+  .aurora-ribbon-b,
+  .aurora-text,
+  .aurora-border::before,
+  .game-panel::before,
+  .progress-shimmer::after,
+  .demo-chip,
+  .pulse-glow,
   .game-pop-in,
   .game-modal-pop {
     animation: none;
@@ -513,9 +880,20 @@
   .bubble-callout:hover,
   .cozy-card,
   .game-tile:hover,
-  .theme-accent-bg:hover {
+  .theme-accent-bg:hover,
+  .tilt-card,
+  .magnetic {
     transition: none;
     transform: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .cursor-aura,
+  .sparkle-trail {
+    display: none;
   }
 }
 
@@ -547,9 +925,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(150, 130, 110, 0.38);
+  background: rgba(150, 130, 190, 0.4);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(130, 110, 90, 0.6);
+  background: var(--accent-primary);
 }

@@ -54,8 +54,23 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
-export type MainPortal = 'dashboard' | 'bacii' | 'flashcards' | 'study-room';
-export type BaciiSubTab = 'schedule' | 'study' | 'game' | 'helper' | 'exam' | 'progress';
+export type MainPortal = 'dashboard' | 'bacii' | 'scholarship' | 'flashcards' | 'study-room';
+export type BaciiSubTab = 'schedule' | 'study' | 'helper' | 'exam' | 'progress';
+
+/** Maps legacy saved theme ids onto the four aurora-era themes. */
+export function normalizeTheme(value: unknown): CozyTheme {
+  const legacy: Record<string, CozyTheme> = {
+    'warm-latte': 'blossom-dusk',
+    'matcha-linen': 'aurora-dawn',
+    'midnight-mocha': 'midnight-nebula',
+    'deep-forest': 'emerald-tide',
+    'aurora-dawn': 'aurora-dawn',
+    'blossom-dusk': 'blossom-dusk',
+    'midnight-nebula': 'midnight-nebula',
+    'emerald-tide': 'emerald-tide',
+  };
+  return legacy[String(value)] || 'aurora-dawn';
+}
 
 export function timeStringToMinutes(hhmm: string): number {
   const [hStr, mStr] = hhmm.split(':');
@@ -212,7 +227,6 @@ interface AppContextType {
     correctCount: number;
     totalCount: number;
   }) => Promise<void>;
-  awardGameProgressPoint: (sessionKey: string) => Promise<boolean>;
   // Studied lessons
   completedLessons: string[];
   toggleLessonCompleted: (lessonId: string) => Promise<void>;
@@ -309,9 +323,8 @@ const defaultUser: UserProfile = {
   studyGoalMinutes: 75,
   streakDays: 0,
   studyMinutesToday: 0,
-  gamePoints: 0,
   isLoggedIn: false,
-  theme: 'warm-latte',
+  theme: 'aurora-dawn',
   fontSize: 'normal',
   language: 'km',
   masteredCards: ['fc-1', 'fc-4'],
@@ -564,7 +577,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return {
           ...defaultUser,
           ...parsed,
-          gamePoints: typeof parsed.gamePoints === 'number' && Number.isFinite(parsed.gamePoints) ? parsed.gamePoints : 0,
+          theme: normalizeTheme(parsed.theme),
           completedWarmups: sanitizeCompletedWarmups(parsed.completedWarmups),
           completedLessons: sanitizeCompletedLessons(parsed.completedLessons, defaultUser.completedLessons),
           isLoggedIn: false,
@@ -664,14 +677,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove(
-      'theme-warm-latte',
-      'theme-matcha-linen',
-      'theme-midnight-mocha',
-      'theme-deep-forest',
+      'theme-aurora-dawn',
+      'theme-blossom-dusk',
+      'theme-midnight-nebula',
+      'theme-emerald-tide',
       'dark'
     );
-    root.classList.add(`theme-${user.theme}`);
-    if (user.theme === 'midnight-mocha' || user.theme === 'deep-forest') {
+    root.classList.add(`theme-${normalizeTheme(user.theme)}`);
+    if (user.theme === 'midnight-nebula' || user.theme === 'emerald-tide') {
       root.classList.add('dark');
     }
     root.style.setProperty('--base-font-size', FONT_SIZE_PX[user.fontSize] || '15.5px');
@@ -903,7 +916,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         streakDays: needsProgressReset ? 0 : (data.streakDays ?? 0),
         studyMinutesToday: needsProgressReset ? 0 : (data.studyMinutesToday ?? 0),
         isLoggedIn: true,
-        theme: data.theme || 'warm-latte',
+        theme: normalizeTheme(data.theme),
         fontSize: data.fontSize || 'normal',
         language: data.language || 'km',
         masteredCards: Array.isArray(data.masteredCards) ? data.masteredCards : [],
@@ -1292,18 +1305,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         handleFirestoreError(err, OperationType.CREATE, `users/${uid}/warmupSessions/${warmupId}`);
       }
     }
-  };
-
-  const awardedGameSessionsRef = useRef<Set<string>>(new Set());
-
-  const awardGameProgressPoint = async (sessionKey: string): Promise<boolean> => {
-    if (awardedGameSessionsRef.current.has(sessionKey)) {
-      return false;
-    }
-    awardedGameSessionsRef.current.add(sessionKey);
-    const nextPoints = (user.gamePoints || 0) + 1;
-    await updateProfile({ gamePoints: nextPoints });
-    return true;
   };
 
   const toggleLessonCompleted = async (lessonId: string) => {
@@ -2071,7 +2072,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         completedWarmups: user.completedWarmups,
         isSubjectWarmupCompletedToday,
         recordWarmupCompletion,
-        awardGameProgressPoint,
         completedLessons: user.completedLessons,
         toggleLessonCompleted,
         scheduleConfig,

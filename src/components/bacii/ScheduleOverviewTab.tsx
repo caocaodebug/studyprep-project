@@ -8,10 +8,11 @@ import {
 import { SUBJECT_TIME_LIMITS, ALL_EXTRACTED_LESSONS } from '../../data/extracted';
 import { subjectsData } from '../../data/curriculum';
 import { EditableScheduleSlot, SubjectId, WeekdayKey } from '../../types';
+import { MathText, toPlainText } from '../MathText';
 import {
   Calendar,
   Clock,
-  Flame,
+  Sparkles,
   FileCheck2,
   ArrowRight,
   CheckCircle2,
@@ -270,7 +271,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
               >
                 {subjectsData.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {language === 'km' ? s.nameKm : s.nameEn}
+                    {toPlainText(language === 'km' ? s.nameKm : s.nameEn)}
                   </option>
                 ))}
               </select>
@@ -293,7 +294,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                 </option>
                 {examSubjectLessons.map((lesson, idx) => (
                   <option key={lesson.id} value={lesson.id}>
-                    #{idx + 1} · {language === 'km' ? lesson.titleKm : lesson.titleEn}
+                    #{idx + 1} · {toPlainText(language === 'km' ? lesson.titleKm : lesson.titleEn)}
                   </option>
                 ))}
               </select>
@@ -356,14 +357,14 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => onNavigateTab('game', examMode.subjectId)}
+                onClick={() => onNavigateTab('helper', examMode.subjectId)}
                 className="px-4 py-2.5 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5"
               >
-                <Flame className="w-4 h-4 theme-accent-text" />
+                <Sparkles className="w-4 h-4 theme-accent-text" />
                 <span>
                   {language === 'km'
-                    ? `លេងហ្គេម ${examSubMeta.nameKm}`
-                    : `Play ${examSubMeta.nameEn} Game`}
+                    ? `លំហាត់ជំនួយ ${examSubMeta.nameKm}`
+                    : `Practice ${examSubMeta.nameEn} Exercises`}
                 </span>
               </button>
               <button
@@ -451,7 +452,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                             className="flex items-center justify-between text-xs py-1 border-b border-[var(--border-cozy)] last:border-b-0"
                           >
                             <span className="font-medium">
-                              {language === 'km' ? sub.nameKm : sub.nameEn}
+                              <MathText text={language === 'km' ? sub.nameKm : sub.nameEn} />
                             </span>
                             <span className="font-mono text-[11px] theme-text-muted tabular-nums">
                               {SUBJECT_TIME_LIMITS[sid]} min
@@ -488,7 +489,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                         <div key={slot.id} className="theme-surface border rounded-xl p-3 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold">
-                              {sIdx + 1}. {language === 'km' ? slot.labelKm : slot.labelEn}
+                              {sIdx + 1}. <MathText text={language === 'km' ? slot.labelKm : slot.labelEn} />
                             </span>
                             <span
                               className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
@@ -568,7 +569,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                             </span>
                           </div>
                           <div className="font-semibold text-sm">
-                            {language === 'km' ? slot.labelKm : slot.labelEn}
+                            <MathText text={language === 'km' ? slot.labelKm : slot.labelEn} />
                           </div>
                         </div>
                       );

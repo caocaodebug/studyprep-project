@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { ExamGraphSpec, Language } from '../types';
-import { MathText } from './MathText';
+import { MathText, toPlainText } from './MathText';
 import { X, LineChart } from 'lucide-react';
 
 interface GraphRevealModalProps {
@@ -232,7 +232,7 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={language === 'km' ? spec.titleKm : spec.titleEn}
+      aria-label={toPlainText(language === 'km' ? spec.titleKm : spec.titleEn)}
     >
       <div
         className="w-full max-w-lg theme-surface border cozy-card p-5 space-y-3.5 shadow-2xl animate-in fade-in zoom-in-95 duration-150"

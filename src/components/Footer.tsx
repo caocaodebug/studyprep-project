@@ -1,15 +1,30 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { Sparkles } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { t, setCurrentPortal, setIsScholarshipModalOpen, setIsSettingsOpen } = useApp();
+  const { t, language, setCurrentPortal, setIsScholarshipModalOpen, setIsSettingsOpen } = useApp();
+
+  const goPortal = (portal: 'dashboard' | 'bacii' | 'flashcards' | 'scholarship') => {
+    setCurrentPortal(portal);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <footer className="w-full theme-surface border-t border-[var(--border-cozy)] py-8 transition-colors">
+    <footer className="w-full theme-surface border-t border-[var(--border-cozy)] py-8 transition-colors relative overflow-hidden">
+      {/* Aurora glow strip along the top edge */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] opacity-70"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent, var(--aurora-3), var(--aurora-2), var(--aurora-1), transparent)',
+        }}
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-xs shrink-0 bg-[#1B3553]">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-[var(--border-cozy)] shadow-xs shrink-0 bg-[#1B3553] hover:scale-110 hover:rotate-3 transition-transform">
               <img
                 src="/assets/aistudio/image_a533075e.png"
                 alt="Study Master"
@@ -18,7 +33,7 @@ export const Footer: React.FC = () => {
             </div>
             <div>
               <span className="font-khmer-heading font-bold text-base block leading-none">
-                {t.brandName}
+                <span className="aurora-text">{t.brandName}</span>
               </span>
               <span className="text-[11px] theme-text-muted leading-none mt-1 block">
                 {t.brandTagline}
@@ -26,43 +41,43 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs theme-text-muted">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs theme-text-muted">
             <button
-              onClick={() => {
-                setCurrentPortal('dashboard');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="hover:text-[var(--text-primary)] transition-colors"
+              onClick={() => goPortal('dashboard')}
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
             >
               {t.navDashboard}
             </button>
             <button
-              onClick={() => {
-                setCurrentPortal('bacii');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="hover:text-[var(--text-primary)] transition-colors"
+              onClick={() => goPortal('bacii')}
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
             >
               {t.navBacii}
             </button>
             <button
-              onClick={() => {
-                setCurrentPortal('flashcards');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="hover:text-[var(--text-primary)] transition-colors"
+              onClick={() => goPortal('flashcards')}
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
             >
               {t.navFlashcards}
             </button>
             <button
-              onClick={() => setIsScholarshipModalOpen(true)}
-              className="hover:text-[var(--text-primary)] transition-colors"
+              onClick={() => goPortal('scholarship')}
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all flex items-center gap-1.5"
             >
-              {t.navScholarships} (2027)
+              {t.navScholarships}
+              <span className="demo-chip text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                DEMO
+              </span>
+            </button>
+            <button
+              onClick={() => setIsScholarshipModalOpen(true)}
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
+            >
+              {language === 'km' ? 'ជូនដំណឹងពេលបើកដំណើរការ' : 'Notify @ Launch'}
             </button>
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="hover:text-[var(--text-primary)] transition-colors"
+              className="hover:text-[var(--accent-primary)] hover:-translate-y-0.5 transition-all"
             >
               {t.navSettings}
             </button>
@@ -70,7 +85,10 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-5 border-t border-[var(--border-cozy)] flex flex-col sm:flex-row items-center justify-between text-xs theme-text-muted gap-3">
-          <p>© 2026 Study Master · Grade 12 Sanctuary</p>
+          <p className="flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 theme-accent-text" />
+            © 2026 Study Master · Grade 12 Sanctuary
+          </p>
           <div className="flex items-center gap-2 text-[11px]">
             <span>MoEYS Aligned</span>
             <span aria-hidden="true">·</span>

@@ -9,6 +9,8 @@ import { SUBJECT_TIME_LIMITS, ALL_EXTRACTED_LESSONS } from '../../data/extracted
 import { subjectsData } from '../../data/curriculum';
 import { EditableScheduleSlot, SubjectId, WeekdayKey } from '../../types';
 import { MathText, toPlainText } from '../MathText';
+import { Reveal } from '../Reveal';
+import { playSanctuaryChime } from '../../utils/sanctuaryEffects';
 import {
   Calendar,
   Clock,
@@ -43,16 +45,14 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
     setFocusedLessonId,
   } = useApp();
 
-  const todayIdx = new Date().getDay(); // 0=Sun..6=Sat
+  const todayIdx = new Date().getDay();
   const examMode = scheduleConfig.schoolExamMode;
 
-  // Per-day inline editor state for Normal Schedule Mode
   const [editingDayKey, setEditingDayKey] = useState<WeekdayKey | null>(null);
   const [draftSlots, setDraftSlots] = useState<EditableScheduleSlot[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  // Local draft for School Exam Mode note/inputs
   const [examNote, setExamNote] = useState(examMode.note || '');
   useEffect(() => {
     setExamNote(examMode.note || '');
@@ -71,8 +71,6 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
 
   const handleSwapSlots = () => {
     if (draftSlots.length < 2) return;
-    // Swap the subject assignments between the 2 time blocks OR swap positions + preserve times cleanly:
-    // Moving slot 0 & slot 1 swaps their order and swaps their time windows so order visibly flips without overlapping!
     const [first, second] = draftSlots;
     const swapped: EditableScheduleSlot[] = [
       {
@@ -88,6 +86,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
     ];
     setDraftSlots(swapped);
     setEditError(null);
+    playSanctuaryChime('tick');
   };
 
   const handleSlotTimeChange = (idx: number, field: 'startTime' | 'endTime', value: string) => {
@@ -103,6 +102,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
       setEditError(res.error);
       return;
     }
+    playSanctuaryChime('complete');
     setEditingDayKey(null);
     setEditError(null);
     setSavedNotice(
@@ -115,6 +115,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
 
   const handleResetDefaults = async () => {
     await resetNormalSchedule();
+    playSanctuaryChime('tab');
     setEditingDayKey(null);
     setEditError(null);
     setSavedNotice(
@@ -130,131 +131,165 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
     timeStringToMinutes(examMode.endTime) - timeStringToMinutes(examMode.startTime)
   );
 
-  return (
-    <div className="space-y-6">
-      {/* Stepped Schedule Crest & Mode Switcher */}
-      <div className="ledger-card">
-        <div className="ledger-header flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider opacity-80 block">
-              {language === 'km'
-                ? 'កាលវិភាគប្រចាំសប្តាហ៍ (ច័ន្ទ – អាទិត្យ)'
-                : 'Weekly Study & Exam Timetable'}
-            </span>
-            <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-              {language === 'km'
-                ? 'កាលវិភាគប្រចាំសប្តាហ៍ & Exam Mode'
-                : 'Weekly Study Schedule & Exam Mode'}
-            </h2>
-            <p className="text-xs opacity-80 max-w-2xl">
-              {language === 'km'
-                ? 'ច័ន្ទ–សុក្រ៖ វគ្គទី១ (7:00–8:15 PM) & វគ្គទី២ (8:40–9:55 PM) · សៅរ៍–អាទិត្យ៖ ថ្ងៃប្រឡង'
-                : 'Mon–Fri: Slot 1 (7:00–8:15 PM) & Slot 2 (8:40–9:55 PM) · Sat–Sun: Exam Days'}
-            </p>
-          </div>
+  const todaySchedule = effectiveWeeklySchedule.find((d) => d.dayIndex === todayIdx);
 
-          <button
-            onClick={() => onNavigateTab('study')}
-            className="px-5 py-2.5 rounded-xl bg-white text-[#1D1A3E] hover:opacity-95 text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 self-start lg:self-auto shadow-sm transition-opacity"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>{language === 'km' ? 'ចូលរៀនមេរៀន' : 'Start Study Session'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+  return (
+    <div className="page-enter">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{language === 'km' ? 'កាលវិភាគសិក្សា' : 'Study Schedule'}</span>
+          </span>
+          <h1 className="font-khmer-heading mt-1.5">
+            {language === 'km'
+              ? 'កាលវិភាគប្រចាំសប្តាហ៍ & Exam Mode'
+              : 'Weekly Study Schedule & Exam Mode'}
+          </h1>
+          <p>
+            {language === 'km'
+              ? 'ច័ន្ទ–សុក្រ៖ វគ្គទី១ (7:00–8:15 PM) & វគ្គទី២ (8:40–9:55 PM) · សៅរ៍–អាទិត្យ៖ ថ្ងៃប្រឡង'
+              : 'Mon–Fri: Slot 1 (7:00–8:15 PM) & Slot 2 (8:40–9:55 PM) · Sat–Sun: Exam Days'}
+          </p>
         </div>
 
-        {/* Mode Switcher Bar */}
-        <div className="p-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--bg-surface)]">
-          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 theme-muted border rounded-xl self-start">
+        <div className="row wrap">
+          <div className="seg" role="tablist" aria-label="Schedule Mode">
             <button
               type="button"
+              role="tab"
+              aria-selected={!examMode.enabled}
+              className={!examMode.enabled ? 'active' : ''}
               onClick={() => updateSchoolExamMode({ enabled: false })}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-                !examMode.enabled
-                  ? 'theme-surface border shadow-xs theme-accent-text'
-                  : 'theme-text-muted hover:opacity-90'
-              }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Normal Schedule</span>
+              {language === 'km' ? 'ធម្មតា' : 'Normal'}
             </button>
-
             <button
               type="button"
+              role="tab"
+              aria-selected={examMode.enabled}
+              className={examMode.enabled ? 'active' : ''}
               onClick={() => updateSchoolExamMode({ enabled: true })}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-                examMode.enabled
-                  ? 'theme-accent-bg text-white shadow-xs'
-                  : 'theme-text-muted hover:opacity-90'
-              }`}
             >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>{language === 'km' ? 'Exam Mode (ប្រឡង)' : 'Exam Mode'}</span>
+              {language === 'km' ? 'Exam Mode' : 'Exam Mode'}
             </button>
           </div>
 
           {!examMode.enabled && (
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="px-3.5 py-2 rounded-xl theme-muted border text-xs font-semibold flex items-center gap-1.5 hover:border-[var(--accent-primary)] self-start md:self-auto transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5 theme-accent-text" />
-              <span>
-                {language === 'km' ? 'ស្តារម៉ោងដើម (8:40–9:55 PM)' : 'Reset Default Times'}
-              </span>
+            <button type="button" onClick={handleResetDefaults} className="btn btn-sm">
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{language === 'km' ? 'ស្តារម៉ោងដើម' : 'Reset Times'}</span>
             </button>
           )}
-        </div>
 
-        {savedNotice && (
-          <div className="mx-5 mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{savedNotice}</span>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={() => onNavigateTab('study')}
+            className="btn btn-sm btn-primary"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>{language === 'km' ? 'ចូលរៀន' : 'Start Study'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* School Exam Mode Configuration Card (Visible when active) */}
+      {/* Today Banner */}
+      {todaySchedule && (
+        <div className="today-banner glass">
+          <div className="row grow">
+            <span className="icon-square">
+              <Clock className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <strong className="font-khmer-heading">
+                {language === 'km' ? 'ថ្ងៃនេះ' : 'Today'} ·{' '}
+                {language === 'km' ? todaySchedule.dayNameKm : todaySchedule.dayNameEn}
+              </strong>
+              <div className="small muted truncate">
+                {examMode.enabled
+                  ? `${language === 'km' ? examSubMeta.nameKm : examSubMeta.nameEn} (${examMode.startTime}–${examMode.endTime})`
+                  : todaySchedule.isExamDay
+                  ? language === 'km'
+                    ? 'ថ្ងៃប្រឡងសាកល្បងផ្លូវការ'
+                    : 'Scheduled Weekend Mock Exam Day'
+                  : todaySchedule.slots
+                      .map((s) => `${language === 'km' ? s.labelKm : s.labelEn} · ${s.timeRange}`)
+                      .join(' | ')}
+              </div>
+            </div>
+          </div>
+
+          <div className="row wrap">
+            <button
+              type="button"
+              onClick={() =>
+                onNavigateTab(
+                  todaySchedule.isExamDay ? 'exam' : 'study',
+                  todaySchedule.slots[0]?.subjectIds[0]
+                )
+              }
+              className="btn btn-sm btn-accent"
+            >
+              <span>
+                {todaySchedule.isExamDay
+                  ? language === 'km'
+                    ? 'បន្ទប់ប្រឡង'
+                    : 'Open Exam'
+                  : language === 'km'
+                  ? 'ចូលមេរៀនថ្ងៃនេះ'
+                  : "Open Today's Lesson"}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {savedNotice && (
+        <div className="dim-message" role="status">
+          <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+          <span>{savedNotice}</span>
+        </div>
+      )}
+
+      {/* School Exam Mode Configuration Card */}
       {examMode.enabled && (
-        <div className="theme-surface border-2 border-[var(--accent-primary)] cozy-card p-6 sm:p-7 space-y-5 lofty-elevation">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold theme-accent-text">
-                <GraduationCap className="w-4 h-4" />
+        <div
+          className="card mb-4 space-y-4"
+          style={{ borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-soft), var(--shadow-soft)' }}
+        >
+          <div className="row between wrap gap-2">
+            <div>
+              <span className="eyebrow">
+                <GraduationCap className="w-3.5 h-3.5" />
                 <span>
                   {language === 'km'
                     ? 'កំពុងបើក Exam Mode · កាលវិភាគធម្មតាត្រូវបានរក្សាទុក'
-                    : 'Exam Mode Active · Normal Schedule Saved'}
+                    : 'Exam Mode Active · Normal Schedule Preserved'}
                 </span>
-              </div>
-              <h3 className="font-khmer-heading font-bold text-lg">
+              </span>
+              <h3 className="font-khmer-heading mt-2">
                 {language === 'km'
                   ? 'កំណត់មុខវិជ្ជា និងមេរៀនសម្រាប់ Exam Mode'
-                  : 'Focus Subject, Lesson & Exam Period'}
+                  : 'Focus Subject, Lesson & Exam Window'}
               </h3>
             </div>
 
             <button
               type="button"
               onClick={() => updateSchoolExamMode({ enabled: false })}
-              className="px-4 py-2 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 self-start sm:self-auto"
+              className="btn btn-sm"
             >
               <X className="w-3.5 h-3.5" />
-              <span>
-                {language === 'km'
-                  ? 'បិទ Exam Mode'
-                  : 'Turn Off Exam Mode'}
-              </span>
+              <span>{language === 'km' ? 'បិទ Exam Mode' : 'Turn Off Exam Mode'}</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Subject Pick */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold theme-text-muted block">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="small semibold">
+              <span className="block mb-1 muted">
                 {language === 'km' ? '១. មុខវិជ្ជាប្រឡងសាលា' : '1. Focus Subject'}
-              </label>
+              </span>
               <select
                 value={examMode.subjectId}
                 onChange={(e) =>
@@ -263,7 +298,7 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                     lessonId: 'all',
                   })
                 }
-                className="w-full theme-muted border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                className="field select"
               >
                 {subjectsData.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -271,17 +306,16 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            {/* Specific Lesson Pick */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold theme-text-muted block">
+            <label className="small semibold">
+              <span className="block mb-1 muted">
                 {language === 'km' ? '២. មេរៀនផ្តោតអារម្មណ៍' : '2. Target Lesson'}
-              </label>
+              </span>
               <select
                 value={examMode.lessonId}
                 onChange={(e) => updateSchoolExamMode({ lessonId: e.target.value })}
-                className="w-full theme-muted border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                className="field select"
               >
                 <option value="all">
                   {language === 'km'
@@ -294,40 +328,42 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            {/* Start Time */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold theme-text-muted block">
+            <label className="small semibold">
+              <span className="block mb-1 muted">
                 {language === 'km' ? '៣. ម៉ោងចាប់ផ្តើម' : '3. Start Time'}
-              </label>
+              </span>
               <input
                 type="time"
                 value={examMode.startTime}
                 onChange={(e) => updateSchoolExamMode({ startTime: e.target.value })}
-                className="w-full theme-muted border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                className="field mono"
               />
-            </div>
+            </label>
 
-            {/* End Time */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold theme-text-muted flex items-center justify-between">
+            <label className="small semibold">
+              <span className="flex items-center justify-between mb-1 muted">
                 <span>{language === 'km' ? '៤. ម៉ោងបញ្ចប់' : '4. End Time'}</span>
-                <span className="font-mono text-[11px] theme-accent-text">
-                  {examDurationMins > 0 ? `${examDurationMins} min` : 'Check time'}
+                <span className="mono" style={{ color: 'var(--accent-text)' }}>
+                  {examDurationMins > 0 ? (
+                    <MathText text={`$${examDurationMins}$ min`} />
+                  ) : (
+                    'Check time'
+                  )}
                 </span>
-              </label>
+              </span>
               <input
                 type="time"
                 value={examMode.endTime}
                 onChange={(e) => updateSchoolExamMode({ endTime: e.target.value })}
-                className="w-full theme-muted border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                className="field mono"
               />
-            </div>
+            </label>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
-            <div className="flex-1 flex items-center gap-2">
+          <div className="row between wrap gap-3">
+            <div className="row grow" style={{ minWidth: 260 }}>
               <input
                 type="text"
                 value={examNote}
@@ -338,29 +374,29 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                     ? 'កំណត់សម្គាល់ប្រឡងសាលា (ឧ. ប្រឡងប្រចាំខែគីមីវិទ្យា ថ្ងៃស្អែក)...'
                     : 'Optional focus note (e.g. Tomorrow morning Chemistry quiz on pH & Esters)...'
                 }
-                className="flex-1 theme-muted border rounded-2xl px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                className="field"
               />
               <button
                 type="button"
                 onClick={() => updateSchoolExamMode({ note: examNote })}
-                className="px-3.5 py-2.5 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1"
+                className="btn btn-sm"
               >
-                <Check className="w-3.5 h-3.5 theme-accent-text" />
+                <Check className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                 <span>{language === 'km' ? 'រក្សាទុក' : 'Save'}</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="row wrap">
               <button
                 type="button"
                 onClick={() => onNavigateTab('helper', examMode.subjectId)}
-                className="px-4 py-2.5 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5"
+                className="btn btn-sm"
               >
-                <Sparkles className="w-4 h-4 theme-accent-text" />
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>
                   {language === 'km'
-                    ? `លំហាត់ជំនួយ ${examSubMeta.nameKm}`
-                    : `Practice ${examSubMeta.nameEn} Exercises`}
+                    ? `លំហាត់ ${examSubMeta.nameKm}`
+                    : `Practice ${examSubMeta.nameEn}`}
                 </span>
               </button>
               <button
@@ -371,11 +407,11 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                   }
                   onNavigateTab('study', examMode.subjectId);
                 }}
-                className="px-4 py-2.5 rounded-2xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs"
+                className="btn btn-sm btn-primary"
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-3.5 h-3.5" />
                 <span>
-                  {language === 'km' ? 'ចូលរៀនមុខវិជ្ជានេះភ្លាម' : 'Open Focus Lesson in Study'}
+                  {language === 'km' ? 'ចូលរៀនមុខវិជ្ជានេះភ្លាម' : 'Open Focus Lesson'}
                 </span>
               </button>
             </div>
@@ -383,36 +419,24 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
         </div>
       )}
 
-      {/* Weekly Timetable Grid (Monday – Sunday) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {effectiveWeeklySchedule.map((day) => {
-          const isToday = day.dayIndex === todayIdx;
-          const isWeekday = !day.isExamDay;
-          const weekdayKey = day.dayKey as WeekdayKey;
-          const isEditingThisDay = !examMode.enabled && isWeekday && editingDayKey === weekdayKey;
+      {/* Weekly 7-Day Timetable */}
+      <div className={examMode.enabled ? 'school-on' : ''}>
+        <div className="week-grid">
+          {effectiveWeeklySchedule.map((day, dIdx) => {
+            const isToday = day.dayIndex === todayIdx;
+            const isWeekday = !day.isExamDay;
+            const weekdayKey = day.dayKey as WeekdayKey;
+            const isEditingThisDay = !examMode.enabled && isWeekday && editingDayKey === weekdayKey;
 
-          return (
-            <div
-              key={day.dayKey}
-              className={`ledger-card flex flex-col justify-between ${
-                isToday ? 'ring-2 ring-[var(--accent-primary)]' : ''
-              }`}
-            >
-              <div>
-                <div
-                  className={`px-5 py-3.5 border-b border-[var(--border-cozy)] flex items-center justify-between gap-2 ${
-                    isToday ? 'bg-[var(--ledger-header-bg)] text-[var(--ledger-header-text)]' : 'theme-muted'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Calendar className={`w-4 h-4 ${isToday ? '' : 'theme-accent-text'}`} />
-                    <h3 className="font-khmer-heading font-bold text-base">
-                      {language === 'km' ? day.dayNameKm : day.dayNameEn}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2">
+            return (
+              <Reveal key={day.dayKey} delay={dIdx * 40} className={`day-col ${isToday ? 'today' : ''}`}>
+                <div className="day-name items-center gap-1">
+                  <span className="truncate font-khmer-heading">
+                    {language === 'km' ? day.dayNameKm : day.dayNameEn}
+                  </span>
+                  <div className="row" style={{ gap: 4 }}>
                     {isToday && (
-                      <span className="text-[10px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">
+                      <span className="chip coral" style={{ fontSize: '0.62rem', padding: '1px 7px' }}>
                         {language === 'km' ? 'ថ្ងៃនេះ' : 'Today'}
                       </span>
                     )}
@@ -420,66 +444,59 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                       <button
                         type="button"
                         onClick={() => startEditingDay(weekdayKey)}
-                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors ${
-                          isToday
-                            ? 'bg-white/15 hover:bg-white/25 text-white'
-                            : 'theme-surface border hover:border-[var(--accent-primary)]'
-                        }`}
+                        className="btn-icon"
+                        style={{ width: 26, height: 26, minWidth: 26 }}
                         title={
                           language === 'km'
                             ? 'កែម៉ោង និងប្តូរលំដាប់'
                             : 'Customize Times & Order'
                         }
+                        aria-label="Edit day schedule"
                       >
                         <SlidersHorizontal className="w-3 h-3" />
-                        <span>{language === 'km' ? 'កែម៉ោង' : 'Edit'}</span>
                       </button>
                     )}
                   </div>
                 </div>
 
                 {day.isExamDay ? (
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold theme-accent-text pb-1">
-                      <FileCheck2 className="w-4 h-4" />
-                      <span>
-                        {language === 'km' ? 'ថ្ងៃប្រឡងសាកល្បង (Exam Day)' : 'Scheduled Exam Day'}
-                      </span>
+                  <>
+                    <div className="tiny muted flex items-center gap-1">
+                      <FileCheck2 className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
+                      <span>{language === 'km' ? 'ថ្ងៃប្រឡងសាកល្បង' : 'Mock Exam Day'}</span>
                     </div>
-                    <div className="ledger-rows border border-[var(--border-cozy)] rounded-xl overflow-hidden">
-                      {(day.examSubjects || []).map((sid) => {
-                        const sub = subjectsData.find((s) => s.id === sid);
-                        if (!sub) return null;
-                        return (
-                          <div key={sid} className="ledger-row py-2.5 px-3.5 text-xs">
-                            <span className="font-medium">
+                    {(day.examSubjects || []).map((sid) => {
+                      const sub = subjectsData.find((s) => s.id === sid);
+                      if (!sub) return null;
+                      return (
+                        <div key={sid} className="block">
+                          <div className="blk-head">
+                            <span className="truncate">
                               <MathText text={language === 'km' ? sub.nameKm : sub.nameEn} />
                             </span>
-                            <span className="font-mono text-[11px] theme-text-muted tabular-nums">
-                              {SUBJECT_TIME_LIMITS[sid]} min
-                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                          <div className="mono tiny muted">
+                            <MathText text={`$${SUBJECT_TIME_LIMITS[sid]}$ min`} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
                 ) : isEditingThisDay ? (
-                  /* Inline Normal Mode Day Editor (Times & Order ONLY — Subjects Immutable) */
-                  <div className="space-y-3 p-4 theme-muted">
-                    <div className="flex items-center justify-between gap-2 text-[11px] theme-text-muted">
-                      <span className="flex items-center gap-1 font-semibold">
-                        <Lock className="w-3 h-3 theme-accent-text" />
-                        {language === 'km'
-                          ? 'មុខវិជ្ជាត្រូវបានចាក់សោ · អប្បបរមា ៣០នាទី'
-                          : 'Subjects locked · Min 30m each · No overlap'}
+                  <div className="col" style={{ gap: 8 }}>
+                    <div className="row between wrap" style={{ gap: 4 }}>
+                      <span className="tiny muted flex items-center gap-1">
+                        <Lock className="w-3 h-3" />
+                        <span>{language === 'km' ? 'អប្បបរមា 30m' : 'Min 30m'}</span>
                       </span>
                       <button
                         type="button"
                         onClick={handleSwapSlots}
-                        className="px-2 py-1 rounded-lg theme-surface border text-[11px] font-semibold flex items-center gap-1 hover:border-[var(--accent-primary)]"
+                        className="btn btn-sm"
+                        style={{ padding: '4px 8px', fontSize: '0.68rem' }}
                       >
-                        <ArrowUpDown className="w-3 h-3 theme-accent-text" />
-                        <span>{language === 'km' ? 'ប្តូរលំដាប់' : 'Swap Order'}</span>
+                        <ArrowUpDown className="w-3 h-3" />
+                        <span>{language === 'km' ? 'ប្តូរលំដាប់' : 'Swap'}</span>
                       </button>
                     </div>
 
@@ -487,38 +504,35 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                       const dur =
                         timeStringToMinutes(slot.endTime) - timeStringToMinutes(slot.startTime);
                       return (
-                        <div key={slot.id} className="theme-surface border rounded-xl p-3 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold">
+                        <div key={slot.id} className="block">
+                          <div className="blk-head between">
+                            <span className="truncate">
                               {sIdx + 1}. <MathText text={language === 'km' ? slot.labelKm : slot.labelEn} />
                             </span>
                             <span
-                              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
-                                dur >= 30
-                                  ? 'theme-accent-soft theme-accent-text'
-                                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                              }`}
+                              className="mono tiny"
+                              style={{ color: dur >= 30 ? 'var(--accent-text)' : '#EA2143' }}
                             >
-                              {dur} min
+                              {dur}m
                             </span>
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="col" style={{ gap: 4 }}>
                             <input
                               type="time"
                               value={slot.startTime}
                               onChange={(e) => handleSlotTimeChange(sIdx, 'startTime', e.target.value)}
-                              className="theme-muted border rounded-lg px-2 py-1 text-xs font-mono"
+                              className="time-input"
                               aria-label={`${slot.labelEn} start time`}
                             />
                             <input
                               type="time"
                               value={slot.endTime}
                               onChange={(e) => handleSlotTimeChange(sIdx, 'endTime', e.target.value)}
-                              className="theme-muted border rounded-lg px-2 py-1 text-xs font-mono"
+                              className="time-input"
                               aria-label={`${slot.labelEn} end time`}
                             />
                           </div>
-                          <div className="text-[10px] font-mono theme-text-muted">
+                          <div className="tiny muted mono">
                             {formatTimeRangeDisplay(slot.startTime, slot.endTime)}
                           </div>
                         </div>
@@ -526,79 +540,101 @@ export const ScheduleOverviewTab: React.FC<Props> = ({ onNavigateTab }) => {
                     })}
 
                     {editError && (
-                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] flex items-start gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span>{editError}</span>
+                      <div
+                        className="tiny"
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 10,
+                          background: 'rgba(234,33,67,0.12)',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        <AlertCircle className="w-3 h-3 inline mr-1" style={{ color: '#EA2143' }} />
+                        {editError}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-2 pt-1">
+                    <div className="row" style={{ gap: 6 }}>
                       <button
                         type="button"
                         onClick={() => {
                           setEditingDayKey(null);
                           setEditError(null);
                         }}
-                        className="px-3 py-1.5 rounded-xl theme-surface border text-xs font-semibold"
+                        className="btn btn-sm"
+                        style={{ flex: 1, padding: '5px 8px', fontSize: '0.7rem' }}
                       >
                         {language === 'km' ? 'បោះបង់' : 'Cancel'}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSaveDaySlots(weekdayKey)}
-                        className="px-3.5 py-1.5 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-1 shadow-xs"
+                        className="btn btn-sm btn-accent"
+                        style={{ flex: 1, padding: '5px 8px', fontSize: '0.7rem' }}
                       >
-                        <Save className="w-3.5 h-3.5" />
+                        <Save className="w-3 h-3" />
                         <span>{language === 'km' ? 'រក្សាទុក' : 'Save'}</span>
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="ledger-rows">
+                  <>
                     {day.slots.map((slot) => {
                       const durMins =
                         slot.startTime && slot.endTime
                           ? timeStringToMinutes(slot.endTime) - timeStringToMinutes(slot.startTime)
                           : null;
                       return (
-                        <div key={slot.slotOrder} className="p-4 space-y-1">
-                          <div className="flex items-center gap-1.5 text-[11px] font-mono theme-text-muted tabular-nums">
-                            <Clock className="w-3.5 h-3.5 theme-accent-text" />
-                            <span>{slot.timeRange}</span>
-                            {durMins ? <span>· {durMins}m</span> : null}
+                        <div key={slot.slotOrder} className="block fixed">
+                          <div className="blk-head">
+                            <span className="truncate">
+                              <MathText text={language === 'km' ? slot.labelKm : slot.labelEn} />
+                            </span>
+                            <span className="muted" style={{ marginLeft: 'auto' }} title="Locked subject">
+                              <Lock className="w-3 h-3" />
+                            </span>
                           </div>
-                          <div className="font-semibold text-sm">
-                            <MathText text={language === 'km' ? slot.labelKm : slot.labelEn} />
+                          <div className="mono tiny muted">
+                            {slot.timeRange}
+                            {durMins ? (
+                              <>
+                                {' '}
+                                · <MathText text={`$${durMins}$m`} />
+                              </>
+                            ) : null}
                           </div>
                         </div>
                       );
                     })}
-                  </div>
+                  </>
                 )}
-              </div>
 
-              <div className="px-5 py-3 border-t border-[var(--border-cozy)] flex justify-end bg-[var(--bg-muted)]/35">
-                {day.isExamDay ? (
+                <div style={{ marginTop: 'auto', paddingTop: 4 }}>
                   <button
-                    onClick={() => onNavigateTab('exam')}
-                    className="text-xs font-semibold theme-accent-text hover:underline flex items-center gap-1.5"
+                    type="button"
+                    onClick={() =>
+                      day.isExamDay
+                        ? onNavigateTab('exam')
+                        : onNavigateTab('study', day.slots[0]?.subjectIds[0])
+                    }
+                    className="link-btn tiny inline-flex items-center gap-1"
                   >
-                    <span>{language === 'km' ? 'បើកតារាងប្រឡង' : 'Open Exam Tab'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>
+                      {day.isExamDay
+                        ? language === 'km'
+                          ? 'បើកតារាងប្រឡង'
+                          : 'Open Exam'
+                        : language === 'km'
+                        ? 'ចូលរៀន'
+                        : 'Open Lesson'}
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
-                ) : (
-                  <button
-                    onClick={() => onNavigateTab('study', day.slots[0]?.subjectIds[0])}
-                    className="text-xs font-semibold theme-accent-text hover:underline flex items-center gap-1.5"
-                  >
-                    <span>{language === 'km' ? 'ចូលរៀន' : 'Open Lesson'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

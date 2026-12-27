@@ -1,24 +1,139 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp, BaciiSubTab } from '../../context/AppContext';
+import { subjectsData } from '../../data/curriculum';
+import { ALL_EXTRACTED_LESSONS } from '../../data/extracted';
+import { SubjectId, UserProfile } from '../../types';
 import { MathText } from '../MathText';
+import { Reveal } from '../Reveal';
+import { playSanctuaryChime } from '../../utils/sanctuaryEffects';
 import {
   TrendingUp,
   Award,
-  Calendar,
   Save,
   CheckCircle2,
   BarChart3,
   Flame,
   BookOpen,
   Clock,
-  XCircle,
   Timer,
+  Target,
+  Sparkles,
+  FileCheck2,
+  ArrowRight,
+  Calculator,
+  Zap,
+  FlaskConical,
+  Dna,
+  Languages,
 } from 'lucide-react';
 
-export const ProgressTab: React.FC = () => {
+interface ProgressTabProps {
+  onNavigateTab?: (tab: BaciiSubTab, subjectId?: SubjectId) => void;
+}
+
+const TARGET_BENCHMARK: Record<UserProfile['targetGrade'], number> = {
+  A: 90,
+  B: 80,
+  C: 70,
+};
+
+const SUBJECT_ICON_MAP: Record<SubjectId, React.ComponentType<{ className?: string }>> = {
+  math: Calculator,
+  physics: Zap,
+  chemistry: FlaskConical,
+  biology: Dna,
+  khmer: BookOpen,
+  english: Languages,
+};
+
+const MasterySphere: React.FC<{
+  pct: number;
+  done: number;
+  total: number;
+  sub: string;
+}> = ({ pct, done, total, sub }) => {
+  const segments = 34;
+  const lit = Math.round((pct / 100) * segments);
+  const C = 100;
+  const arcs: React.ReactNode[] = [];
+  for (let i = 0; i < segments; i++) {
+    const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((i + 0.82) / segments) * Math.PI * 2 - Math.PI / 2;
+    const r0 = 62 - (i % 2) * 6;
+    const x0 = C + Math.cos(a0) * r0;
+    const y0 = C + Math.sin(a0) * r0;
+    const x1 = C + Math.cos(a1) * r0;
+    const y1 = C + Math.sin(a1) * r0;
+    arcs.push(
+      <path
+        key={i}
+        d={`M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r0} ${r0} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+        stroke={i < lit ? 'url(#mg)' : 'var(--hairline)'}
+        strokeWidth={i < lit ? 6 : 4}
+        strokeLinecap="round"
+        fill="none"
+      />
+    );
+  }
+  return (
+    <div
+      style={{ position: 'relative', width: 'min(260px, 70vw)', aspectRatio: '1', margin: '0 auto' }}
+      role="img"
+      aria-label={`${pct}% — ${done}/${total} ${sub}`}
+    >
+      <svg
+        viewBox="0 0 200 200"
+        style={{
+          width: '100%',
+          height: '100%',
+          filter: 'drop-shadow(0 20px 24px rgba(242,112,74,0.28))',
+        }}
+      >
+        <defs>
+          <radialGradient id="sphere" cx="34%" cy="28%" r="80%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.85)" />
+            <stop offset="45%" stopColor="rgba(243,160,190,0.28)" />
+            <stop offset="100%" stopColor="rgba(242,112,74,0.22)" />
+          </radialGradient>
+          <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#F2704A" />
+            <stop offset="60%" stopColor="#F3A0BE" />
+            <stop offset="100%" stopColor="#F5C451" />
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="92" fill="url(#sphere)" stroke="var(--border)" />
+        {arcs}
+      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+        }}
+      >
+        <div className="display-num" style={{ fontSize: '3rem' }}>
+          <MathText text={`$${pct}\\%$`} />
+        </div>
+        <div className="tiny muted">
+          <MathText text={`$${done}/${total}$`} /> {sub}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ProgressTab: React.FC<ProgressTabProps> = ({ onNavigateTab }) => {
   const {
     language,
     user,
+    updateProfile,
+    completedLessons,
+    personalFormulas,
+    customLessons,
     examResults,
     schoolResults,
     updateSchoolResult,
@@ -47,6 +162,58 @@ export const ProgressTab: React.FC = () => {
   }, [schoolResults]);
 
   const [savedMonthToast, setSavedMonthToast] = useState<string | null>(null);
+  const [examFilterSubject, setExamFilterSubject] = useState<'all' | SubjectId>('all');
+  const [grown, setGrown] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(() => setGrown(true), 120);
+    return () => clearTimeout(id);
+  }, []);
+
+  const completedSet = useMemo(() => new Set(completedLessons), [completedLessons]);
+
+  const curriculumMetrics = useMemo(() => {
+    const allLessonIds = new Set<string>([
+      ...ALL_EXTRACTED_LESSONS.map((l) => l.id),
+      ...customLessons.map((l) => l.id),
+    ]);
+    const totalCount = allLessonIds.size;
+    let doneCount = 0;
+    allLessonIds.forEach((id) => {
+      if (completedSet.has(id)) doneCount += 1;
+    });
+    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+    return { totalCount, doneCount, pct };
+  }, [completedSet, customLessons]);
+
+  const perSubjectMastery = useMemo(() => {
+    return subjectsData.map((subj) => {
+      const baseLessons = ALL_EXTRACTED_LESSONS.filter((l) => l.subjectId === subj.id);
+      const extraLessons = customLessons.filter((l) => l.subjectId === subj.id);
+      const ids = Array.from(new Set([...baseLessons.map((l) => l.id), ...extraLessons.map((l) => l.id)]));
+      const done = ids.filter((id) => completedSet.has(id)).length;
+      const total = ids.length;
+      const completionPct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const formulaCount = personalFormulas.filter((f) => f.subjectId === subj.id).length;
+      const subjExams = examResults.filter((e) => e.subjectId === subj.id);
+      const avgScore =
+        subjExams.length > 0
+          ? Math.round((subjExams.reduce((acc, r) => acc + r.scorePercent, 0) / subjExams.length) * 10) / 10
+          : null;
+      const nextLesson = baseLessons.find((l) => !completedSet.has(l.id)) || baseLessons[0];
+
+      return {
+        subject: subj,
+        done,
+        total,
+        completionPct,
+        formulaCount,
+        examCount: subjExams.length,
+        avgScore,
+        nextLessonTitle: language === 'km' ? nextLesson?.titleKm : nextLesson?.titleEn,
+      };
+    });
+  }, [completedSet, customLessons, personalFormulas, examResults, language]);
 
   const latestSchoolEntry = useMemo(() => {
     return [...schoolResults]
@@ -94,168 +261,481 @@ export const ProgressTab: React.FC = () => {
     return Math.round((total / examResults.length) * 100) / 100;
   }, [examResults]);
 
+  const targetBenchmark = TARGET_BENCHMARK[user.targetGrade || 'A'];
+  const currentBenchmarkMetric = overallExamAvg ?? latestSchoolEntry?.schoolScorePercent ?? null;
+  const targetGap =
+    currentBenchmarkMetric !== null
+      ? Math.round((currentBenchmarkMetric - targetBenchmark) * 10) / 10
+      : null;
+
+  const filteredExamResults = useMemo(() => {
+    if (examFilterSubject === 'all') return examResults;
+    return examResults.filter((r) => r.subjectId === examFilterSubject);
+  }, [examResults, examFilterSubject]);
+
   const handleSaveMonth = async (monthKey: string) => {
     const raw = (draftScores[monthKey] || '').trim();
     const parsed = raw === '' ? null : Number(raw);
     if (parsed !== null && (Number.isNaN(parsed) || parsed < 0 || parsed > 100)) return;
     await updateSchoolResult(monthKey, parsed);
+    playSanctuaryChime('complete');
     setSavedMonthToast(monthKey);
-    setTimeout(() => setSavedMonthToast(null), 2500);
+    setTimeout(() => setSavedMonthToast(null), 2400);
   };
 
+  const focusGoal = user.studyGoalMinutes || 60;
+  const attendancePct = Math.min(100, Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100));
+
   return (
-    <div className="space-y-6">
-      {/* Stepped Academic Overview Ledger */}
-      <div className="ledger-card">
-        <div className="ledger-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold opacity-85">
-              <Calendar className="w-4 h-4" />
-              <span>
-                {language === 'km'
-                  ? 'ចាប់ផ្ដើមសិក្សាតាំងពី ០១ កញ្ញា ២០២៦ · ធ្នូ ២០២៦'
-                  : 'Studying Since 01 Sep 2026 · Current Month: Dec 2026'}
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-              {language === 'km'
-                ? 'របាយការណ៍វិវត្តន៍សិក្សា និងលទ្ធផលប្រចាំខែ'
-                : 'Monthly School Results & Progress'}
-            </h2>
-          </div>
-
-          <div className="px-3.5 py-2 rounded-xl bg-white/10 text-xs font-mono shrink-0 self-start md:self-auto">
-            {user.isLoggedIn ? (
-              <span className="text-emerald-300 font-bold">✓ Cloud Synced ({user.email})</span>
-            ) : (
-              <span className="opacity-80">Local Preview · Sign in to sync</span>
-            )}
-          </div>
+    <div className="page-enter">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>{language === 'km' ? 'វឌ្ឍនភាពសិក្សា' : 'Learning Progress'}</span>
+          </span>
+          <h1 className="font-khmer-heading mt-1.5">
+            {language === 'km'
+              ? 'ផែនទីត្រៀមខ្លួនប្រឡងបាក់ឌុប និងលទ្ធផលប្រចាំខែ'
+              : 'Readiness Hub & Monthly Trajectory'}
+          </h1>
+          <p>
+            {language === 'km'
+              ? 'តាមដានភាគរយមេរៀន និទ្ទេសគោលដៅ ពិន្ទុសាលាប្រចាំខែ និងវត្តមានសិក្សាប្រចាំថ្ងៃ។'
+              : 'Everything you need to track curriculum completion, school scores, daily attendance, and mock exam performance.'}
+          </p>
         </div>
 
-        {/* Hairline KPI Metric Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[var(--border-cozy)]">
-          <div className="p-4 sm:p-5 space-y-1">
-            <span className="text-[11px] theme-text-muted flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 theme-accent-text" />
-              {latestSchoolEntry ? `School (${latestSchoolEntry.monthKey})` : 'School Result'}
-            </span>
-            <div className="text-2xl font-mono font-bold tabular-nums">
-              {latestSchoolEntry?.schoolScorePercent != null ? `${latestSchoolEntry.schoolScorePercent}%` : '—'}
-            </div>
-            <span className="text-[10px] theme-text-muted block truncate">
-              {schoolDeltaVsPrev !== null && previousSchoolEntry
-                ? `${schoolDeltaVsPrev >= 0 ? '+' : ''}${schoolDeltaVsPrev}% vs ${previousSchoolEntry.monthKey}`
-                : language === 'km'
-                ? 'មិនទាន់មានពិន្ទុ'
-                : 'No score entered'}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1">
-            <span className="text-[11px] theme-text-muted flex items-center gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5 theme-accent-text" />
-              {language === 'km' ? 'មធ្យមភាគតេស្ត' : 'Exam Average'}
-            </span>
-            <div className="text-2xl font-mono font-bold tabular-nums">
-              {overallExamAvg !== null ? `${overallExamAvg}%` : '—'}
-            </div>
-            <span className="text-[10px] theme-text-muted">
-              {examResults.length} {language === 'km' ? 'វិញ្ញាសា' : 'exams'}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1">
-            <span className="text-[11px] theme-text-muted flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 theme-accent-text" />
-              {language === 'km' ? 'មេរៀនបានរៀន' : 'Studied Lessons'}
-            </span>
-            <div className="text-2xl font-mono font-bold tabular-nums">{user.completedLessons.length}</div>
-            <span className="text-[10px] theme-text-muted">
-              {language === 'km' ? 'មេរៀនក្នុងប្រព័ន្ធ' : 'Curriculum'}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1">
-            <span className="text-[11px] theme-text-muted flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 theme-accent-text" />
-              {language === 'km' ? 'វត្តមានជាប់ៗគ្នា' : 'Attendance Streak'}
-            </span>
-            <div className="text-2xl font-mono font-bold tabular-nums">{user.streakDays}d</div>
-            <span className="text-[10px] theme-text-muted truncate block">
-              {todayAttendance.status === 'present'
-                ? language === 'km'
-                  ? 'ថ្ងៃនេះ៖ វត្តមាន ✓'
-                  : 'Today: Present ✓'
-                : `${Math.floor(activeSecondsToday / 60)}/30 min`}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1 col-span-2 md:col-span-1 bg-[var(--accent-soft)]/35">
-            <span className="text-[11px] theme-text-muted flex items-center gap-1.5">
-              <Timer className="w-3.5 h-3.5 theme-accent-text" />
-              {language === 'km' ? 'ការផ្តោតថ្ងៃនេះ' : "Today's Focus"}
-            </span>
-            <div className="text-2xl font-mono font-bold theme-accent-text tabular-nums">
-              {studyMinutesToday}{' '}
-              <span className="text-xs font-normal theme-text-muted">
-                / {user.studyGoalMinutes || 60}m
-              </span>
-            </div>
-            <span className="text-[10px] theme-text-muted">
-              {studyMinutesToday >= (user.studyGoalMinutes || 60)
-                ? language === 'km'
-                  ? 'សម្រេចគោលដៅ ✓'
-                  : 'Goal reached ✓'
-                : `${Math.max(0, (user.studyGoalMinutes || 60) - studyMinutesToday)}m left`}
-            </span>
-          </div>
-        </div>
+        <span className="chip">
+          {user.isLoggedIn ? `✓ ${user.email}` : language === 'km' ? 'Guest Mode (Local)' : 'Local Preview'}
+        </span>
       </div>
 
-      {/* Attendance Streak Ledger */}
-      <div className="ledger-card">
-        <div className="px-5 py-4 border-b border-[var(--border-cozy)] flex flex-wrap items-center justify-between gap-3 theme-muted">
-          <h3 className="font-khmer-heading font-bold text-base flex items-center gap-2">
-            <Clock className="w-4 h-4 theme-accent-text" />
+      {/* Band 1: Mastery Command Hero */}
+      <Reveal className="card mastery-hero">
+        <MasterySphere
+          pct={curriculumMetrics.pct}
+          done={curriculumMetrics.doneCount}
+          total={curriculumMetrics.totalCount}
+          sub={language === 'km' ? 'មេរៀន' : 'lessons'}
+        />
+
+        <div className="col gap-3">
+          <div className="row wrap between">
+            <div>
+              <span className="eyebrow">
+                <Target className="w-3.5 h-3.5" />
+                <span>{language === 'km' ? 'គោលដៅនិទ្ទេស' : 'Target Grade'}</span>
+              </span>
+              <h2 className="font-khmer-heading mt-2" style={{ fontSize: '1.35rem' }}>
+                {language === 'km'
+                  ? `ស្ថានភាពធៀបនឹងនិទ្ទេស ${user.targetGrade}`
+                  : `Grade ${user.targetGrade} Readiness`}
+              </h2>
+            </div>
+
+            <div className="row">
+              {(['A', 'B', 'C'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    updateProfile({ targetGrade: g });
+                    playSanctuaryChime('tick');
+                  }}
+                  aria-pressed={user.targetGrade === g}
+                  className={`chip ${user.targetGrade === g ? 'active' : ''}`}
+                >
+                  {g} · <MathText text={`$${TARGET_BENCHMARK[g]}\\%$`} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="meta-row">
+            <span className="chip">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>
+                {language === 'km' ? 'មេរៀនរួច៖' : 'Done:'}{' '}
+                <MathText text={`$${curriculumMetrics.doneCount}/${curriculumMetrics.totalCount}$`} />
+              </span>
+            </span>
+            <span className="chip">
+              <Target className="w-3.5 h-3.5" />
+              <span>
+                {targetGap !== null ? (
+                  targetGap >= 0 ? (
+                    <MathText text={`+$${targetGap}\\%$`} />
+                  ) : (
+                    <MathText text={`-$${Math.abs(targetGap)}\\%$`} />
+                  )
+                ) : (
+                  language === 'km' ? 'មិនទាន់មានតេស្ត' : 'No score yet'
+                )}
+              </span>
+            </span>
+            <span className="chip">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {language === 'km' ? 'រូបមន្តផ្ទាល់ខ្លួន៖' : 'Personal:'}{' '}
+                <MathText text={`$${personalFormulas.length}$`} />
+              </span>
+            </span>
+          </div>
+
+          <div className="progress">
+            <span
+              style={{
+                transform: `scaleX(${Math.min(1, curriculumMetrics.pct / Math.max(1, targetBenchmark))})`,
+              }}
+            />
+          </div>
+
+          <div className="kpi-row four">
+            <div className="kpi">
+              <span className="icon-circle">
+                <Award className="w-4 h-4" />
+              </span>
+              <span className="kpi-val">
+                {latestSchoolEntry?.schoolScorePercent != null ? (
+                  <MathText text={`$${latestSchoolEntry.schoolScorePercent}\\%$`} />
+                ) : (
+                  '—'
+                )}
+              </span>
+              <span className="kpi-label">
+                {language === 'km' ? 'ពិន្ទុសាលាចុងក្រោយ' : 'Latest School'}
+                {schoolDeltaVsPrev !== null
+                  ? ` (${schoolDeltaVsPrev >= 0 ? '+' : ''}${schoolDeltaVsPrev}%)`
+                  : ''}
+              </span>
+            </div>
+
+            <div className="kpi">
+              <span className="icon-circle" style={{ background: 'rgba(243,160,190,0.3)' }}>
+                <BarChart3 className="w-4 h-4" />
+              </span>
+              <span className="kpi-val">
+                {overallExamAvg !== null ? <MathText text={`$${overallExamAvg}\\%$`} /> : '—'}
+              </span>
+              <span className="kpi-label">
+                {language === 'km' ? 'មធ្យមតេស្ត' : 'Mock Avg'} (
+                <MathText text={`$${examResults.length}$`} />)
+              </span>
+            </div>
+
+            <div className="kpi">
+              <span className="icon-circle" style={{ background: 'rgba(245,196,81,0.3)' }}>
+                <Flame className="w-4 h-4" />
+              </span>
+              <span className="kpi-val">
+                <MathText text={`$${user.streakDays}$`} />d
+              </span>
+              <span className="kpi-label">
+                {todayAttendance.status === 'present'
+                  ? language === 'km'
+                    ? 'ថ្ងៃនេះ៖ វត្តមាន ✓'
+                    : 'Today: Present ✓'
+                  : `${Math.floor(activeSecondsToday / 60)} / 30 min`}
+              </span>
+            </div>
+
+            <div className="kpi">
+              <span className="icon-circle" style={{ background: 'rgba(143,224,196,0.3)' }}>
+                <Timer className="w-4 h-4" />
+              </span>
+              <span className="kpi-val">
+                <MathText text={`$${studyMinutesToday}$`} />
+                <span className="small muted">
+                  /<MathText text={`$${focusGoal}$m`} />
+                </span>
+              </span>
+              <span className="kpi-label">
+                {language === 'km' ? 'ការផ្តោតថ្ងៃនេះ' : "Today's Focus"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Band 2: Subject Mastery Grid */}
+      <section className="section">
+        <div className="section-head">
+          <h2 className="font-khmer-heading">
+            {language === 'km' ? 'វឌ្ឍនភាពតាមមុខវិជ្ជាទាំង ៦' : 'Subject Mastery Breakdown'}
+          </h2>
+        </div>
+
+        <div className="mastery-grid">
+          {perSubjectMastery.map(
+            ({ subject, done, total, completionPct, formulaCount, examCount, avgScore, nextLessonTitle }, idx) => {
+              const Icon = SUBJECT_ICON_MAP[subject.id] || BookOpen;
+              return (
+                <Reveal key={subject.id} delay={idx * 45} className="mastery-card glass">
+                  <div className="row between">
+                    <div className="row min-w-0">
+                      <span
+                        className="icon-circle shrink-0"
+                        style={{ backgroundColor: `${subject.color}22`, color: subject.color }}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <strong className="small font-khmer-heading truncate">
+                        {language === 'km' ? subject.nameKm : subject.nameEn}
+                      </strong>
+                    </div>
+                    <span className="chip mono shrink-0">
+                      <MathText text={`$${done}/${total}$`} />
+                    </span>
+                  </div>
+
+                  <div className={`progress ${idx % 2 ? 'pink' : ''}`}>
+                    <span style={{ transform: `scaleX(${completionPct / 100})` }} />
+                  </div>
+
+                  <div className="row between small muted">
+                    <span>
+                      {language === 'km' ? 'រូបមន្ត៖' : 'Personal:'}{' '}
+                      <MathText text={`$${formulaCount}$`} />
+                    </span>
+                    <span>
+                      {avgScore !== null ? (
+                        <>
+                          {language === 'km' ? 'តេស្ត៖' : 'Mock:'}{' '}
+                          <MathText text={`$${avgScore}\\%$`} /> (<MathText text={`$${examCount}$`} />)
+                        </>
+                      ) : language === 'km' ? (
+                        'មិនទាន់មានតេស្ត'
+                      ) : (
+                        'No exam yet'
+                      )}
+                    </span>
+                  </div>
+
+                  {nextLessonTitle && (
+                    <div className="tiny muted truncate">
+                      {done < total
+                        ? language === 'km'
+                          ? `បន្ទាប់៖ `
+                          : `Next: `
+                        : language === 'km'
+                        ? 'ចប់គ្រប់មេរៀន ✓ '
+                        : 'All done ✓ '}
+                      <MathText text={nextLessonTitle} />
+                    </div>
+                  )}
+
+                  {onNavigateTab && (
+                    <div className="row" style={{ marginTop: 'auto', paddingTop: 4 }}>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('study', subject.id)}
+                        className="btn btn-sm"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>{language === 'km' ? 'មេរៀន' : 'Lessons'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('exam', subject.id)}
+                        className="btn btn-sm btn-ghost"
+                      >
+                        <FileCheck2 className="w-3.5 h-3.5" />
+                        <span>{language === 'km' ? 'ប្រឡង' : 'Exam'}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </Reveal>
+              );
+            }
+          )}
+        </div>
+      </section>
+
+      {/* Band 3: Monthly Score Trajectory + Inline Ledger */}
+      <section className="section">
+        <div className="section-head flex-wrap">
+          <h2 className="font-khmer-heading flex items-center gap-2">
+            <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             <span>
               {language === 'km'
-                ? 'ប្រព័ន្ធវត្តមានសិក្សាប្រចាំថ្ងៃ (> ៣០ នាទី = វត្តមាន)'
-                : 'Daily Presence Tracker (> 30m = Present)'}
+                ? 'ក្រាបប្រៀបធៀបពិន្ទុសាលា និងពិន្ទុតេស្តប្រចាំខែ'
+                : 'Monthly School vs Mock Trajectory'}
             </span>
-          </h3>
-
-          <span
-            className={`px-3 py-1 rounded-lg text-xs font-bold ${
-              todayAttendance.status === 'present'
-                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                : todayAttendance.status === 'absent'
-                ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
-                : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-            }`}
-          >
-            {todayAttendance.status === 'present'
-              ? language === 'km'
-                ? '✓ វត្តមានថ្ងៃនេះ'
-                : '✓ Present Today'
-              : todayAttendance.status === 'absent'
-              ? language === 'km'
-                ? '✕ អវត្តមាន'
-                : '✕ Absent'
-              : language === 'km'
-              ? '⏳ កំពុងរាប់វត្តមាន'
-              : '⏳ Counting'}
+          </h2>
+          <span className="legend">
+            <span>
+              <i style={{ background: 'var(--accent)' }} />
+              {language === 'km' ? 'ពិន្ទុសាលា' : 'School %'}
+            </span>
+            <span>
+              <i style={{ background: 'var(--ink-soft)' }} />
+              {language === 'km' ? 'មធ្យមតេស្ត' : 'Mock %'}
+            </span>
+            <span>
+              <i style={{ background: 'transparent', border: '1px dashed var(--accent)' }} />
+              {language === 'km' ? 'គោលដៅ' : 'Target'} <MathText text={`$${targetBenchmark}\\%$`} />
+            </span>
           </span>
         </div>
 
-        <div className="p-5 space-y-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-mono font-bold tabular-nums">
-                {Math.floor(activeSecondsToday / 60)}:{String(activeSecondsToday % 60).padStart(2, '0')} / 30:00 (
-                {Math.min(100, Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100))}%)
-              </span>
-              <span className="theme-text-muted">
+        <div className="prog-grid">
+          <div className="card">
+            <div
+              className="grouped-chart"
+              role="img"
+              aria-label={schoolResults
+                .map((m) => `${m.monthKey}: school ${m.schoolScorePercent ?? 0}%`)
+                .join(', ')}
+            >
+              <div className="target-line" style={{ bottom: `${targetBenchmark}%` }}>
+                <span>{targetBenchmark}%</span>
+              </div>
+              {schoolResults.map((row) => {
+                const isBaseline = row.monthKey === '2026-09' || row.monthKey === '2026-10';
+                const schoolVal = row.schoolScorePercent ?? 0;
+                const studyVal = isBaseline ? null : studyingAvgByMonth[row.monthKey] ?? null;
+                return (
+                  <div key={row.monthKey} className="grouped-col">
+                    <div className="pair">
+                      <span
+                        className="bar-fill school"
+                        style={{
+                          height: '100%',
+                          transform: `scaleY(${grown ? Math.min(1, schoolVal / 100) : 0})`,
+                        }}
+                        title={`School ${schoolVal}%`}
+                      />
+                      {studyVal !== null && (
+                        <span
+                          className="bar-fill mock"
+                          style={{
+                            height: '100%',
+                            transform: `scaleY(${grown ? Math.min(1, studyVal / 100) : 0})`,
+                          }}
+                          title={`Mock ${studyVal}%`}
+                        />
+                      )}
+                    </div>
+                    <span className="chart-label">
+                      {row.monthKey.slice(2)}
+                      {isBaseline ? '*' : ''}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="tiny muted mt-2">
+              {language === 'km'
+                ? '* ខែកញ្ញា–តុលា ជាខែមូលដ្ឋាន (មិនប្រៀបធៀប)។ សសរតេស្តបង្ហាញនៅខែដែលមានវិញ្ញាសាប្រឡងរួច។'
+                : '* Sep–Oct are baseline months. Mock bars appear for months with completed mock exams.'}
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="card-head">
+              <h3 className="card-title font-khmer-heading">
+                {language === 'km' ? 'បញ្ចូលពិន្ទុសាលាប្រចាំខែ' : 'Monthly School Ledger'}
+              </h3>
+            </div>
+            {schoolResults.map((row) => {
+              const isNoCompare = row.monthKey === '2026-09' || row.monthKey === '2026-10';
+              const studyVal = studyingAvgByMonth[row.monthKey] ?? null;
+              return (
+                <div key={row.monthKey} className="ledger-row">
+                  <div>
+                    <div className="mono font-semibold">{row.monthLabel}</div>
+                    <div className="tiny muted truncate">
+                      <MathText text={row.notes} />
+                    </div>
+                  </div>
+                  <input
+                    id={`school-score-${row.monthKey}`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    placeholder="0–100"
+                    value={draftScores[row.monthKey] ?? ''}
+                    onChange={(e) =>
+                      setDraftScores((prev) => ({ ...prev, [row.monthKey]: e.target.value }))
+                    }
+                    aria-label={`${row.monthKey} school percentage`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSaveMonth(row.monthKey)}
+                    className="btn btn-sm btn-accent"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{language === 'km' ? 'រក្សា' : 'Save'}</span>
+                  </button>
+                  <span className="tiny muted ledger-baseline">
+                    {savedMonthToast === row.monthKey ? (
+                      <span className="inline-flex items-center gap-1" style={{ color: '#07CA6B' }}>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {language === 'km' ? 'រក្សាទុករួច' : 'Saved'}
+                      </span>
+                    ) : isNoCompare ? (
+                      language === 'km' ? (
+                        'មូលដ្ឋាន'
+                      ) : (
+                        'Baseline'
+                      )
+                    ) : studyVal !== null ? (
+                      <MathText text={`Mock $${studyVal}\\%$`} />
+                    ) : (
+                      '—'
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+            <p className="tiny muted mt-2">
+              {language === 'km'
+                ? 'ពិន្ទុទទួលយកពី 0 ដល់ 100 ជាមួយទសភាគពីរខ្ទង់។'
+                : 'Scores accept 0 to 100 with up to two decimals.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 4: Daily Study Presence */}
+      <section className="section">
+        <div className="section-head">
+          <h2 className="font-khmer-heading flex items-center gap-2">
+            <Clock className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+            <span>
+              {language === 'km'
+                ? 'វត្តមានសិក្សាប្រចាំថ្ងៃ (> 30 នាទី = វត្តមាន)'
+                : 'Daily Study Presence (> 30m = Present)'}
+            </span>
+          </h2>
+          <span className="chip coral">
+            <MathText
+              text={`$${Math.floor(activeSecondsToday / 60)}:${String(activeSecondsToday % 60).padStart(2, '0')} / 30:00$`}
+            />
+          </span>
+        </div>
+
+        <div className="card">
+          <div className="row between wrap gap-2">
+            <div>
+              <div className="small semibold">
+                {todayAttendance.status === 'present'
+                  ? language === 'km'
+                    ? 'វត្តមានថ្ងៃនេះ ✓'
+                    : 'Present Today ✓'
+                  : todayAttendance.status === 'absent'
+                  ? language === 'km'
+                    ? 'អវត្តមាន'
+                    : 'Absent'
+                  : language === 'km'
+                  ? 'កំពុងរាប់វត្តមាន'
+                  : 'Counting Active Time'}
+              </div>
+              <div className="tiny muted">
                 <MathText
                   text={
                     language === 'km'
@@ -263,203 +743,140 @@ export const ProgressTab: React.FC = () => {
                       : `Next Subject Cutoff: ${nextSubjectCutoff.labelEn} (${nextSubjectCutoff.cutoffTimeStr})`
                   }
                 />
-              </span>
+              </div>
             </div>
-            <div className="h-2.5 rounded-full theme-muted border border-[var(--border-cozy)] overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  todayAttendance.status === 'present' ? 'bg-emerald-500' : 'theme-accent-bg'
-                }`}
-                style={{
-                  width: `${Math.min(100, Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100))}%`,
-                }}
-              />
-            </div>
+            <span className="chip mono">
+              <MathText text={`$${attendancePct}\\%$`} />
+            </span>
+          </div>
+
+          <div className="mt-2 progress">
+            <span style={{ transform: `scaleX(${attendancePct / 100})` }} />
           </div>
 
           {attendanceRecords.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {attendanceRecords.slice(0, 7).map((rec) => (
-                <div
-                  key={rec.dateKey}
-                  className={`px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 ${
-                    rec.status === 'present'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800'
-                      : rec.status === 'absent'
-                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'
-                      : 'theme-muted'
-                  }`}
-                >
-                  {rec.status === 'present' ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  ) : rec.status === 'absent' ? (
-                    <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                  ) : (
-                    <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  )}
-                  <span className="font-mono font-semibold">{rec.dateKey.slice(5)}</span>
-                  <span className="text-[11px] opacity-80">{Math.floor(rec.activeSeconds / 60)}m</span>
-                </div>
-              ))}
+            <div className="presence-strip">
+              {attendanceRecords.slice(0, 7).map((rec) => {
+                const cls =
+                  rec.status === 'present'
+                    ? 'present'
+                    : rec.status === 'absent'
+                    ? 'absent'
+                    : 'pending';
+                const statusLabel =
+                  rec.status === 'present'
+                    ? language === 'km'
+                      ? 'វត្តមាន'
+                      : 'Present'
+                    : rec.status === 'absent'
+                    ? language === 'km'
+                      ? 'អវត្តមាន'
+                      : 'Absent'
+                    : language === 'km'
+                    ? 'រង់ចាំ'
+                    : 'Pending';
+                return (
+                  <div key={rec.dateKey} className={`presence-cell ${cls}`}>
+                    <span className="mono">{rec.dateKey.slice(5)}</span>
+                    <span className="mono">
+                      <MathText text={`$${Math.floor(rec.activeSeconds / 60)}$m`} />
+                    </span>
+                    <span className="tiny">{statusLabel}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Monthly School Result vs Studying Comparison Ledger */}
-      <div className="ledger-card">
-        <div className="ledger-header flex items-center gap-2">
-          <TrendingUp className="w-5 h-5" />
-          <h3 className="font-khmer-heading font-bold text-base sm:text-lg">
-            {language === 'km'
-              ? 'លទ្ធផលប្រចាំខែនៅសាលា ធៀបនឹងពិន្ទុរៀនសូត្រ'
-              : 'Monthly School Result vs Studying Score Ledger'}
-          </h3>
-        </div>
+      {/* Band 5: Permanent Exam Results Archive */}
+      <section className="section">
+        <div className="section-head flex-wrap">
+          <h2 className="font-khmer-heading">
+            {language === 'km' ? 'ប្រវត្តិលទ្ធផលប្រឡង BACII' : 'Permanent Examination Archive'}{' '}
+            <span className="muted small">
+              (<MathText text={`$${filteredExamResults.length}/${examResults.length}$`} />)
+            </span>
+          </h2>
 
-        <div className="ledger-rows">
-          {schoolResults.map((row) => {
-            const isNoCompare = row.monthKey === '2026-09' || row.monthKey === '2026-10';
-            const schoolVal = row.schoolScorePercent;
-            const studyVal = studyingAvgByMonth[row.monthKey] ?? null;
-            const delta =
-              !isNoCompare && schoolVal !== null && studyVal !== null
-                ? Math.round((studyVal - schoolVal) * 100) / 100
-                : null;
-
-            return (
-              <div
-                key={row.monthKey}
-                className="p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          <div className="row wrap" style={{ gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => setExamFilterSubject('all')}
+              className={`chip ${examFilterSubject === 'all' ? 'active' : ''}`}
+            >
+              {language === 'km' ? 'ទាំងអស់' : 'All'}
+            </button>
+            {subjectsData.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setExamFilterSubject(s.id)}
+                className={`chip ${examFilterSubject === s.id ? 'active' : ''}`}
               >
-                <div className="space-y-0.5 min-w-[200px]">
-                  <div className="font-khmer-heading font-bold text-sm flex items-center gap-2">
-                    <span>{row.monthLabel}</span>
-                    {row.monthKey === '2026-12' && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md theme-accent-bg text-white font-mono">
-                        Current
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] theme-text-muted">
-                    <MathText text={row.notes} />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs theme-text-muted">
-                    {language === 'km' ? 'ពិន្ទុសាលា (%)៖' : 'School (%):'}
-                  </span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    placeholder="Fill score..."
-                    value={draftScores[row.monthKey] ?? ''}
-                    onChange={(e) =>
-                      setDraftScores((prev) => ({ ...prev, [row.monthKey]: e.target.value }))
-                    }
-                    className="w-28 px-3 py-1.5 rounded-xl border border-[var(--border-cozy)] theme-muted text-xs font-mono font-bold"
-                  />
-                  <button
-                    onClick={() => handleSaveMonth(row.monthKey)}
-                    className="px-3 py-1.5 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-1"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{language === 'km' ? 'រក្សាទុក' : 'Save'}</span>
-                  </button>
-                  {savedMonthToast === row.monthKey && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  )}
-                </div>
-
-                <div className="lg:text-right min-w-[220px]">
-                  {isNoCompare ? (
-                    <span className="text-xs italic theme-text-muted">
-                      {language === 'km'
-                        ? 'ខែមូលដ្ឋាន (កញ្ញា–តុលា)'
-                        : 'Baseline month (Sep–Oct)'}
-                    </span>
-                  ) : (
-                    <div className="space-y-0.5 text-xs">
-                      <div className="font-mono">
-                        {language === 'km' ? 'ពិន្ទុសិក្សា៖ ' : 'Study: '}
-                        <strong>{studyVal !== null ? `${studyVal}%` : 'Pending exam'}</strong>
-                      </div>
-                      {delta !== null && (
-                        <span
-                          className={`font-mono font-bold text-[11px] ${
-                            delta >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
-                          }`}
-                        >
-                          {delta >= 0 ? `+${delta}%` : `${delta}%`}{' '}
-                          {language === 'km' ? 'ធៀបនឹងសាលា' : 'vs School'}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Permanent Exam Results History Ledger */}
-      <div className="ledger-card">
-        <div className="px-5 py-3.5 border-b border-[var(--border-cozy)] theme-muted flex items-center justify-between">
-          <h3 className="font-khmer-heading font-bold text-base">
-            {language === 'km' ? 'ប្រវត្តិលទ្ធផលប្រឡង BACII' : 'Permanent Examination History'}
-          </h3>
-          <span className="text-xs font-mono theme-text-muted">{examResults.length} records</span>
-        </div>
-
-        {examResults.length === 0 ? (
-          <div className="p-8 text-center text-xs sm:text-sm theme-text-muted">
-            {language === 'km'
-              ? 'មិនទាន់មានកំណត់ត្រាប្រឡងនៅឡើយទេ។ សូមចូលទៅ Exam Tab ដើម្បីប្រឡងវិញ្ញាសាដំបូង!'
-              : 'No exam attempts recorded yet. Open the Exam Tab to take your first BACII simulation paper!'}
-          </div>
-        ) : (
-          <div className="ledger-rows">
-            {examResults.map((res, i) => (
-              <div
-                key={res.id}
-                className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="slot-badge border border-[var(--border-cozy)] theme-text-muted mt-0.5">
-                    {i + 1}
-                  </span>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-sm font-bold font-khmer-heading">
-                      <span>{res.subjectName}</span>
-                      <span className="px-2 py-0.5 rounded-md theme-accent-bg text-white text-[11px] font-mono">
-                        Grade {res.baciiGrade}
-                      </span>
-                    </div>
-                    <p className="text-xs theme-text-muted">
-                      <MathText text={language === 'km' ? res.feedbackKm : res.feedbackEn} />
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-left sm:text-right font-mono text-xs shrink-0">
-                  <div className="text-base font-bold tabular-nums">
-                    {res.earnedPoints}/{res.totalPoints} ({res.scorePercent}%)
-                  </div>
-                  <div className="theme-text-muted">
-                    {Math.round(res.durationSeconds / 60)} min · {res.monthKey}
-                  </div>
-                </div>
-              </div>
+                {language === 'km' ? s.nameKm : s.nameEn}
+              </button>
             ))}
           </div>
+        </div>
+
+        {filteredExamResults.length === 0 ? (
+          <div className="card empty-state">
+            <p className="small muted">
+              {examResults.length === 0
+                ? language === 'km'
+                  ? 'មិនទាន់មានកំណត់ត្រាប្រឡងនៅឡើយទេ។ សូមចូលទៅផ្ទាំងប្រឡងដើម្បីសាកល្បងវិញ្ញាសាដំបូង!'
+                  : 'No exam attempts recorded yet. Launch a BACII simulation from the Exam tab!'
+                : language === 'km'
+                ? 'គ្មានកំណត់ត្រាប្រឡងសម្រាប់មុខវិជ្ជានេះទេ។'
+                : 'No exam records match this subject filter.'}
+            </p>
+            {onNavigateTab && examResults.length === 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('exam')}
+                className="btn btn-sm btn-accent"
+              >
+                <FileCheck2 className="w-3.5 h-3.5" />
+                <span>{language === 'km' ? 'ចាប់ផ្តើមប្រឡង' : 'Go to Exam Tab'}</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="col gap-2">
+            {filteredExamResults.map((res, i) => {
+              const feedbackText = language === 'km' ? res.feedbackKm : res.feedbackEn;
+              return (
+                <details key={res.id} className="archive-row">
+                  <summary>
+                    <span className="mono muted">
+                      #<MathText text={`$${String(i + 1).padStart(2, '0')}$`} />
+                    </span>
+                    <span className="chip">{res.subjectName}</span>
+                    <span className="chip coral">Grade {res.baciiGrade}</span>
+                    <span>
+                      {res.monthKey} ·{' '}
+                      <MathText
+                        text={`$${res.earnedPoints}/${res.totalPoints}$ ($${res.scorePercent}\\%$) · $${Math.round(res.durationSeconds / 60)}$ min`}
+                      />
+                    </span>
+                  </summary>
+                  <div className="detail">
+                    {feedbackText ? (
+                      <MathText text={feedbackText} />
+                    ) : language === 'km' ? (
+                      'គ្មានមតិកែលម្អជាលាយលក្ខណ៍អក្សរ។'
+                    ) : (
+                      'No written feedback recorded.'
+                    )}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

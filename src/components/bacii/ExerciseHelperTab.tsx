@@ -8,7 +8,6 @@ import { playSanctuaryChime } from '../../utils/sanctuaryEffects';
 import {
   Sparkles,
   Send,
-  Loader2,
   AlertCircle,
   CheckCircle2,
   Trash2,
@@ -16,6 +15,8 @@ import {
   Lightbulb,
   Eraser,
   LineChart,
+  Calculator,
+  ArrowUpRight,
 } from 'lucide-react';
 
 export const ExerciseHelperTab: React.FC = () => {
@@ -104,53 +105,112 @@ export const ExerciseHelperTab: React.FC = () => {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Stepped Exercise Composer Ledger */}
-        <form onSubmit={handleSolve} className="lg:col-span-6 ledger-card">
-          <div className="ledger-header flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <Lightbulb className="w-5 h-5" />
-              <h2 className="text-base sm:text-lg font-khmer-heading font-bold">
-                {language === 'km' ? 'ជំនួយលំហាត់ (Exercise Helper)' : 'Exercise Helper'}
-              </h2>
-            </div>
+  const stepsList = currentSolution
+    ? language === 'km'
+      ? currentSolution.essentialStepsKm
+      : currentSolution.essentialStepsEn
+    : [];
 
-            <select
-              value={subjectHint}
-              onChange={(e) => setSubjectHint(e.target.value as SubjectId | 'auto')}
-              className="bg-white/15 text-white border border-white/25 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none"
-              aria-label="Subject Hint"
-            >
-              <option value="auto" className="text-slate-900">
-                {language === 'km' ? 'ស្វ័យប្រវត្តិ (Auto)' : 'Auto-Detect'}
-              </option>
-              {subjectsData.map((sub) => (
-                <option key={sub.id} value={sub.id} className="text-slate-900">
-                  {toPlainText(language === 'km' ? sub.nameKm : sub.nameEn)}
+  return (
+    <div className="page-enter">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <Calculator className="w-3.5 h-3.5" />
+            <span>{language === 'km' ? 'ជំនួយលំហាត់' : 'Exercise Helper'}</span>
+          </span>
+          <h1 className="font-khmer-heading mt-1.5">
+            {language === 'km' ? 'ជំនួយដោះស្រាយលំហាត់មួយជំហានម្តងៗ' : 'Step-by-step Exercise Solver'}
+          </h1>
+          <p>
+            {language === 'km'
+              ? 'បិទភ្ជាប់ ឬវាយលំហាត់វិទ្យាសាស្ត្រ និងភាសា ដើម្បីទទួលបានជំហាន KaTeX ច្បាស់លាស់ និងក្រាបអនុគមន៍។'
+              : 'Paste any Math, Physics, Chemistry, Biology, Khmer, or English problem for structured KaTeX steps and interactive graphs.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="ex-grid">
+        {/* Left: Composer Card */}
+        <form onSubmit={handleSolve} className="card">
+          <div className="row between wrap gap-2">
+            <label className="small semibold" style={{ flex: '1 1 190px' }}>
+              <span className="inline-flex items-center gap-1.5 mb-1">
+                <Lightbulb className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                <span>{language === 'km' ? 'មុខវិជ្ជា' : 'Subject Hint'}</span>
+              </span>
+              <select
+                value={subjectHint}
+                onChange={(e) => setSubjectHint(e.target.value as SubjectId | 'auto')}
+                className="field select"
+                aria-label="Subject Hint"
+              >
+                <option value="auto">
+                  {language === 'km' ? 'ស្វ័យប្រវត្តិ (Auto)' : 'Auto-Detect'}
                 </option>
-              ))}
-            </select>
+                {subjectsData.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {toPlainText(language === 'km' ? sub.nameKm : sub.nameEn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                setExerciseText('');
+                setSolveError(null);
+              }}
+              className="btn btn-sm"
+            >
+              <Eraser className="w-3.5 h-3.5" />
+              <span>{language === 'km' ? 'សម្អាត' : 'Clear'}</span>
+            </button>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-4">
-            <textarea
-              value={exerciseText}
-              onChange={(e) => setExerciseText(e.target.value)}
-              rows={7}
-              placeholder={
-                language === 'km'
-                  ? 'បិទភ្ជាប់ ឬវាយលំហាត់គណិត រូបវិទ្យា គីមី ជីវៈ ខ្មែរ ឬអង់គ្លេសនៅទីនេះ...'
-                  : 'Paste any Math, Physics, Chemistry, Biology, Khmer, or English exercise...'
-              }
-              className="w-full theme-muted border rounded-2xl p-4 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] resize-y"
-            />
+          <textarea
+            value={exerciseText}
+            onChange={(e) => setExerciseText(e.target.value)}
+            rows={7}
+            style={{ minHeight: 170 }}
+            placeholder={
+              language === 'km'
+                ? 'បិទភ្ជាប់ ឬវាយលំហាត់គណិត រូបវិទ្យា គីមី ជីវៈ ខ្មែរ ឬអង់គ្លេសនៅទីនេះ...'
+                : 'Paste any Math, Physics, Chemistry, Biology, Khmer, or English exercise...'
+            }
+            className="field mt-3"
+          />
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] theme-text-muted mr-1">
-                {language === 'km' ? 'ឧទាហរណ៍៖' : 'Samples:'}
+          <div className="row wrap mt-3">
+            <button
+              type="submit"
+              disabled={isSolving || !exerciseText.trim()}
+              className="btn btn-accent"
+            >
+              <span>
+                {isSolving
+                  ? language === 'km'
+                    ? 'កំពុងដោះស្រាយ...'
+                    : 'Solving...'
+                  : language === 'km'
+                  ? 'ដោះស្រាយភ្លាមៗ'
+                  : 'Solve Now'}
               </span>
+              <span className="btn-orb">
+                {isSolving ? <Send className="w-3.5 h-3.5 animate-pulse" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+              </span>
+            </button>
+            <span className="tiny muted">
+              <MathText text={`$${exerciseText.length}$`} /> chars
+            </span>
+          </div>
+
+          <div className="mt-3">
+            <div className="tiny upper muted mb-1.5">
+              {language === 'km' ? 'ឧទាហរណ៍រហ័ស៖' : 'Quick Samples'}
+            </div>
+            <div className="preset-row">
               {quickExamples.map((sample, idx) => (
                 <button
                   key={idx}
@@ -158,222 +218,250 @@ export const ExerciseHelperTab: React.FC = () => {
                   onClick={() => {
                     setExerciseText(sample.text);
                     setSubjectHint(sample.hint);
+                    playSanctuaryChime('tick');
                   }}
-                  className="text-[11px] px-2.5 py-1 rounded-xl theme-muted border hover:border-[var(--accent-primary)] transition-colors"
+                  className="chip"
                 >
-                  {sample.label}
+                  <MathText text={sample.label} />
                 </button>
               ))}
             </div>
-
-            {solveError && (
-              <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{solveError}</span>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setExerciseText('');
-                  setSolveError(null);
-                }}
-                className="px-3.5 py-2.5 rounded-xl theme-muted border text-xs font-semibold flex items-center gap-1.5"
-              >
-                <Eraser className="w-3.5 h-3.5" />
-                <span>{language === 'km' ? 'សម្អាត' : 'Clear'}</span>
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSolving || !exerciseText.trim()}
-                className="px-5 py-2.5 rounded-xl theme-accent-bg text-white text-xs sm:text-sm font-semibold flex items-center gap-2 disabled:opacity-50 shadow-sm"
-              >
-                {isSolving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{language === 'km' ? 'កំពុងដោះស្រាយ...' : 'Solving...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>{language === 'km' ? 'ដោះស្រាយភ្លាមៗ' : 'Solve Now'}</span>
-                  </>
-                )}
-              </button>
-            </div>
           </div>
+
+          {solveError && (
+            <div
+              className="dim-message mt-3"
+              role="alert"
+              style={{ background: 'rgba(234,33,67,0.12)', color: 'var(--ink)' }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" style={{ color: '#EA2143' }} />
+              <span className="small">{solveError}</span>
+            </div>
+          )}
         </form>
 
-        {/* Right: Stepped Solution Ledger + Numbered History Slots */}
-        <div className="lg:col-span-6 space-y-5">
-          {currentSolution ? (
-            <div className="ledger-card">
-              <div className="ledger-header flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="w-4 h-4 shrink-0" />
-                  <h3 className="font-khmer-heading font-bold text-sm sm:text-base truncate">
-                    <MathText
-                      text={
-                        language === 'km'
-                          ? currentSolution.detectedTopicKm
-                          : currentSolution.detectedTopicEn
-                      }
-                    />
-                  </h3>
-                </div>
+        {/* Right: Stepped Solution Stage */}
+        <section className="card" aria-live="polite">
+          <div className="card-head flex-wrap">
+            <h2 className="card-title font-khmer-heading flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              <span className="truncate">
+                {currentSolution ? (
+                  <MathText
+                    text={
+                      language === 'km'
+                        ? currentSolution.detectedTopicKm
+                        : currentSolution.detectedTopicEn
+                    }
+                  />
+                ) : language === 'km' ? (
+                  'ដំណោះស្រាយ KaTeX'
+                ) : (
+                  'Structured Solution'
+                )}
+              </span>
+            </h2>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {currentSolution.graphSpec && (
-                    <button
-                      type="button"
-                      onClick={() => setGraphModalSpec(currentSolution.graphSpec!)}
-                      className="px-3 py-1 rounded-lg bg-white text-[#1D1A3E] text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <LineChart className="w-3.5 h-3.5" />
-                      <span>{language === 'km' ? 'បង្ហាញក្រាប' : 'Graph'}</span>
-                    </button>
-                  )}
-                  <span className="text-[11px] font-mono opacity-80 flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {new Date(currentSolution.createdAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
+            {currentSolution && (
+              <div className="row wrap" style={{ gap: 6 }}>
+                {currentSolution.graphSpec && (
+                  <button
+                    type="button"
+                    onClick={() => setGraphModalSpec(currentSolution.graphSpec!)}
+                    className="btn btn-sm btn-primary"
+                  >
+                    <LineChart className="w-3.5 h-3.5" />
+                    <span>{language === 'km' ? 'បង្ហាញក្រាប' : 'Reveal Graph'}</span>
+                  </button>
+                )}
+                <span className="chip mono">
+                  <Clock className="w-3 h-3" />
+                  {new Date(currentSolution.createdAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {isSolving ? (
+            <div className="col gap-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton" style={{ height: 74, borderRadius: 20 }} />
+              ))}
+            </div>
+          ) : currentSolution ? (
+            <div className="col gap-2">
+              {/* Prompt Echo */}
+              <div
+                className="step-card"
+                style={{ flexDirection: 'column', gap: 4, background: 'var(--glass)' }}
+              >
+                <span className="tiny upper muted">
+                  {language === 'km' ? 'ប្រធានលំហាត់' : 'Exercise Prompt'}
+                </span>
+                <div className="small leading-relaxed overflow-x-auto">
+                  <MathText text={currentSolution.exerciseText} />
                 </div>
               </div>
 
-              <div className="ledger-rows">
-                {/* Pasted Prompt Echo */}
-                <div className="p-4 sm:p-5 bg-[var(--bg-muted)]/40 text-xs sm:text-sm leading-relaxed">
-                  <span className="font-semibold block mb-1 text-[10px] uppercase tracking-wider theme-text-muted">
-                    {language === 'km' ? 'ប្រធានលំហាត់' : 'Exercise Prompt'}
+              {/* Essential Steps */}
+              {stepsList.map((step, idx) => (
+                <div
+                  key={idx}
+                  className="step-card"
+                  style={{ animationDelay: `${idx * 80}ms` }}
+                >
+                  <span className="step-num">
+                    <MathText text={`$${idx + 1}$`} />
                   </span>
-                  <MathText text={currentSolution.exerciseText} />
+                  <div className="min-w-0 flex-1 small leading-relaxed overflow-x-auto">
+                    <MathText text={step} />
+                  </div>
                 </div>
+              ))}
 
-                {/* Essential Hairline Steps */}
-                {(language === 'km'
-                  ? currentSolution.essentialStepsKm
-                  : currentSolution.essentialStepsEn
-                ).map((step, idx) => (
-                  <div key={idx} className="p-4 sm:px-5 flex items-start gap-3 text-xs sm:text-sm leading-relaxed">
-                    <span className="slot-badge w-6 h-6 text-[11px] theme-accent-bg text-white mt-0.5">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0 flex-1 overflow-x-auto">
-                      <MathText text={step} />
-                    </div>
-                  </div>
-                ))}
-
-                {/* Final Answer Crest Row */}
-                <div className="p-4 sm:p-5 bg-emerald-50 dark:bg-emerald-950/45 space-y-1">
-                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{language === 'km' ? 'ចម្លើយចុងក្រោយ៖' : 'Final Answer'}</span>
-                  </div>
-                  <div className="text-sm sm:text-base font-semibold text-emerald-900 dark:text-emerald-100 overflow-x-auto">
-                    <MathText
-                      text={
-                        language === 'km'
-                          ? currentSolution.finalAnswerKm
-                          : currentSolution.finalAnswerEn
-                      }
-                    />
-                  </div>
+              {/* Final Answer Card */}
+              <div
+                className="answer-card"
+                style={{
+                  animation: 'pageIn 520ms var(--spring) both',
+                  animationDelay: `${stepsList.length * 80}ms`,
+                }}
+              >
+                <div className="tiny upper flex items-center gap-1.5" style={{ opacity: 0.85 }}>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{language === 'km' ? 'ចម្លើយចុងក្រោយ' : 'Final Answer'}</span>
+                </div>
+                <div className="mt-1 text-base font-bold overflow-x-auto">
+                  <MathText
+                    text={
+                      language === 'km'
+                        ? currentSolution.finalAnswerKm
+                        : currentSolution.finalAnswerEn
+                    }
+                  />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="ledger-card p-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center mx-auto">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <h3 className="font-khmer-heading font-bold text-base">
+            <div className="empty-state">
+              <span className="icon-circle" style={{ width: 56, height: 56 }}>
+                <Sparkles className="w-6 h-6" style={{ color: 'var(--accent-text)' }} />
+              </span>
+              <h3 className="font-khmer-heading text-base">
                 {language === 'km' ? 'រង់ចាំលំហាត់របស់ប្អូន' : 'Ready to Solve Any Exercise'}
               </h3>
-              <p className="text-xs theme-text-muted max-w-sm mx-auto leading-relaxed">
+              <p className="small muted max-w-sm leading-relaxed">
                 {language === 'km'
                   ? 'បិទភ្ជាប់លំហាត់នៅខាងឆ្វេង ដើម្បីទទួលបានជំហាន KaTeX ខ្លីៗ និងចម្លើយចុងក្រោយ។'
-                  : 'Paste any exercise on the left to get structured KaTeX steps and the final answer.'}
+                  : 'Paste any exercise on the left to see step-by-step KaTeX working and the final answer.'}
               </p>
             </div>
           )}
+        </section>
+      </div>
 
-          {/* Saved History Ledger */}
+      {/* Saved History Section */}
+      <section className="section">
+        <div className="section-head">
+          <h2 className="font-khmer-heading">
+            {language === 'km' ? 'ប្រវត្តិជំនួយលំហាត់' : 'Solved History'}{' '}
+            <span className="muted small">
+              (<MathText text={`$${exerciseHelperItems.length}$`} />)
+            </span>
+          </h2>
           {exerciseHelperItems.length > 0 && (
-            <div className="ledger-card">
-              <div className="px-5 py-3 border-b border-[var(--border-cozy)] flex items-center justify-between theme-muted">
-                <h4 className="font-khmer-heading font-bold text-xs sm:text-sm">
-                  {language === 'km'
-                    ? `ប្រវត្តិជំនួយលំហាត់ (${exerciseHelperItems.length})`
-                    : `Solved History (${exerciseHelperItems.length})`}
-                </h4>
-                <button
-                  onClick={() => {
-                    void clearExerciseHelperHistory();
-                    setCurrentSolution(null);
-                  }}
-                  className="text-[11px] theme-text-muted hover:text-rose-500 transition-colors font-semibold"
-                >
-                  {language === 'km' ? 'លុបទាំងអស់' : 'Clear All'}
-                </button>
-              </div>
-
-              <div className="ledger-rows max-h-64 overflow-y-auto">
-                {exerciseHelperItems.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className={`px-4 py-3 flex items-start justify-between gap-2 transition-colors ${
-                      currentSolution?.id === item.id ? 'theme-accent-soft' : ''
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setCurrentSolution(item)}
-                      className="text-left min-w-0 flex-1 flex items-start gap-2.5"
-                    >
-                      <span className="slot-badge w-6 h-6 text-[10px] border border-[var(--border-cozy)] theme-text-muted mt-0.5">
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] font-bold theme-accent-text">
-                            <MathText
-                              text={language === 'km' ? item.detectedTopicKm : item.detectedTopicEn}
-                            />
-                          </span>
-                          {item.graphSpec && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md theme-surface border theme-accent-text font-semibold">
-                              <LineChart className="w-3 h-3" />
-                              <span>{language === 'km' ? 'ក្រាប' : 'Graph'}</span>
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs line-clamp-2 theme-text-muted leading-snug">
-                          <MathText text={item.exerciseText} />
-                        </div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteHistoryItem(item.id)}
-                      className="p-1.5 rounded-lg theme-surface border theme-text-muted hover:text-rose-500 shrink-0"
-                      aria-label="Delete helper history item"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void clearExerciseHelperHistory();
+                setCurrentSolution(null);
+              }}
+              className="btn btn-sm"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{language === 'km' ? 'លុបទាំងអស់' : 'Clear All'}</span>
+            </button>
           )}
         </div>
-      </div>
+
+        {exerciseHelperItems.length === 0 ? (
+          <div className="card empty-state">
+            <p className="small muted">
+              {language === 'km'
+                ? 'មិនទាន់មានប្រវត្តិដោះស្រាយលំហាត់នៅឡើយទេ។'
+                : 'No solved exercises in your archive yet.'}
+            </p>
+          </div>
+        ) : (
+          <div className="col gap-2">
+            {exerciseHelperItems.map((item, idx) => {
+              const isActive = currentSolution?.id === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="archive-item flex items-start justify-between gap-3"
+                  style={
+                    isActive
+                      ? {
+                          borderColor: 'var(--accent)',
+                          background: 'var(--accent-soft)',
+                        }
+                      : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCurrentSolution(item)}
+                    className="text-left min-w-0 flex-1 flex items-start gap-3"
+                    style={{ background: 'transparent', border: 0, padding: 0 }}
+                  >
+                    <span className="chip mono shrink-0">
+                      <MathText text={`$${idx + 1}$`} />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="row wrap" style={{ gap: 6 }}>
+                        <span className="chip coral">
+                          <MathText
+                            text={language === 'km' ? item.detectedTopicKm : item.detectedTopicEn}
+                          />
+                        </span>
+                        {item.graphSpec && (
+                          <span className="chip">
+                            <LineChart className="w-3 h-3" />
+                            <span>{language === 'km' ? 'ក្រាប' : 'Graph'}</span>
+                          </span>
+                        )}
+                        <span className="tiny muted mono">
+                          {new Date(item.createdAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                      <div className="small muted line-clamp-2 leading-snug">
+                        <MathText text={item.exerciseText} />
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteHistoryItem(item.id)}
+                    className="btn-icon shrink-0"
+                    style={{ width: 32, height: 32, minWidth: 32 }}
+                    aria-label="Delete helper history item"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {graphModalSpec && (
         <GraphRevealModal

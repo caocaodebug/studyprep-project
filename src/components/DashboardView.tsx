@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { subjectsData } from '../data/curriculum';
 import { SubjectId } from '../types';
 import { MathText } from './MathText';
 import { Reveal } from './Reveal';
-import cozyHeroImg from '../assets/images/cozy_study_hero_1796825848011.jpg';
-import studySpotImg from '../assets/images/sanctuary_study_spot_1797657015312.jpg';
 import {
   MOTTO_POOL,
   getStudyIntention,
@@ -14,11 +12,9 @@ import {
 } from '../utils/sanctuaryEffects';
 import {
   GraduationCap,
-  Award,
   Flame,
   CheckCircle2,
   ArrowRight,
-  Layers,
   BookOpen,
   Sparkles,
   Calculator,
@@ -30,10 +26,24 @@ import {
   Coffee,
   Calendar,
   TrendingUp,
-  RefreshCw,
   Pencil,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Video,
+  ClipboardCheck,
+  Send,
+  Target,
 } from 'lucide-react';
+
+const TINT_COLORS: Record<string, string> = {
+  math: 'rgba(242,112,74,0.18)',
+  physics: 'rgba(156,196,255,0.25)',
+  chemistry: 'rgba(143,224,196,0.25)',
+  biology: 'rgba(126,214,140,0.22)',
+  khmer: 'rgba(243,160,190,0.25)',
+  english: 'rgba(245,196,81,0.25)',
+};
 
 export const DashboardView: React.FC = () => {
   const {
@@ -43,7 +53,6 @@ export const DashboardView: React.FC = () => {
     setCurrentPortal,
     setBaciiTab,
     setSelectedSubjectId,
-    studyMinutesToday,
     examResults,
     schoolResults,
     effectiveWeeklySchedule,
@@ -53,35 +62,26 @@ export const DashboardView: React.FC = () => {
     nextSubjectCutoff,
   } = useApp();
 
-  const [countdown, setCountdown] = useState({
-    days: 248,
-    hours: 11,
-    mins: 18,
-    secs: 40,
-  });
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState({ x: 30, y: 20 });
+  const [processView, setProcessView] = useState<'week' | 'month'>('week');
+  const [askQuery, setAskQuery] = useState('');
 
+  const [countdownDays, setCountdownDays] = useState(235);
   const [intentionState, setIntentionState] = useState(() => getStudyIntention());
   const [isEditingIntention, setIsEditingIntention] = useState(false);
   const [draftIntention, setDraftIntention] = useState(intentionState.text);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev.secs > 0) return { ...prev, secs: prev.secs - 1 };
-        if (prev.mins > 0) return { ...prev, mins: 59, secs: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, mins: 59, secs: 59 };
-        return { ...prev, days: Math.max(0, prev.days - 1), hours: 23, mins: 59, secs: 59 };
-      });
-    }, 1000);
-    return () => clearInterval(timer);
+    const examDate = new Date('2027-08-17T00:00:00');
+    const now = new Date();
+    const diff = Math.max(0, Math.ceil((examDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+    setCountdownDays(diff > 0 ? diff : 235);
   }, []);
 
   const todayIdx = new Date().getDay();
   const todaySchedule =
     effectiveWeeklySchedule.find((d) => d.dayIndex === todayIdx) || effectiveWeeklySchedule[1];
-  const latestRecordedSchool = [...schoolResults]
-    .reverse()
-    .find((r) => r.schoolScorePercent !== null && r.schoolScorePercent !== undefined);
 
   const activeMotto = MOTTO_POOL[intentionState.mottoIdx % MOTTO_POOL.length];
 
@@ -100,6 +100,62 @@ export const DashboardView: React.FC = () => {
     setIntentionState((prev) => ({ ...prev, text: trimmed }));
     setIsEditingIntention(false);
     playSanctuaryChime('tick');
+  };
+
+  const presenceRatio = Math.min(1, activeSecondsToday / requiredAttendanceSeconds);
+  const presencePct = Math.round(presenceRatio * 100);
+  const focusRatio = Math.min(1, user.studyMinutesToday / Math.max(15, user.studyGoalMinutes || 60));
+  const focusPct = Math.round(focusRatio * 100);
+  const totalLessons = 34;
+  const completedCount = user.completedLessons?.length || 0;
+  const completionRatio = Math.min(1, completedCount / totalLessons);
+  const completionPct = Math.round(completionRatio * 100);
+
+  const monthActivityPct = Math.round(((presenceRatio + focusRatio + completionRatio) / 3) * 100);
+
+  const mockAvgPercent = useMemo(() => {
+    if (examResults.length === 0) return 0;
+    const sum = examResults.reduce((acc, r) => acc + (r.scorePercent || 0), 0);
+    return Math.round(sum / examResults.length);
+  }, [examResults]);
+
+  const chartData = useMemo(() => {
+    if (processView === 'week') {
+      return [
+        { label: language === 'km' ? 'វត្តមាន' : 'Presence', value: presenceRatio, display: `${presencePct}%` },
+        { label: language === 'km' ? 'ផ្ដោតអារម្មណ៍' : 'Focus', value: focusRatio, display: `${focusPct}%` },
+        { label: language === 'km' ? 'លំហាត់' : 'Practice', value: Math.min(1, (user.masteredCards?.length || 0) / 10), display: `${user.masteredCards?.length || 0}` },
+        { label: language === 'km' ? 'ប្រឡង A4' : 'Mock Test', value: Math.min(1, mockAvgPercent / 100), display: `${mockAvgPercent}%` },
+      ];
+    }
+    return [
+      { label: language === 'km' ? 'វត្តមាន ៣០ថ្ងៃ' : '30d Attendance', value: Math.min(1, user.streakDays / 30), display: `${user.streakDays}d` },
+      { label: language === 'km' ? 'ម៉ោងសរុប' : 'Total Focus', value: Math.min(1, (user.streakDays * 30) / 900), display: `${Math.round(user.streakDays * 30)}m` },
+      { label: language === 'km' ? 'បញ្ចប់មេរៀន' : 'Lessons', value: completionRatio, display: `${completionPct}%` },
+      { label: language === 'km' ? 'មធ្យមភាគប្រឡង' : 'Mock Avg', value: Math.min(1, mockAvgPercent / 100), display: `${mockAvgPercent}%` },
+    ];
+  }, [processView, presenceRatio, presencePct, focusRatio, focusPct, user, mockAvgPercent, completionRatio, completionPct, language]);
+
+  const bestChartIdx = chartData.reduce((best, d, i, arr) => (d.value > arr[best].value ? i : best), 0);
+
+  const scrollCarousel = (direction: number) => {
+    if (!carouselRef.current) return;
+    carouselRef.current.scrollBy({ left: direction * 280, behavior: 'smooth' });
+  };
+
+  const openSubjectInPortal = (subjectId: SubjectId) => {
+    playSanctuaryChime('tab');
+    setSelectedSubjectId(subjectId);
+    setBaciiTab('study');
+    setCurrentPortal('bacii');
+  };
+
+  const handleAskSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!askQuery.trim()) return;
+    playSanctuaryChime('launch');
+    setBaciiTab('helper');
+    setCurrentPortal('bacii');
   };
 
   const getSubjectIcon = (iconName: string) => {
@@ -123,276 +179,574 @@ export const DashboardView: React.FC = () => {
     }
   };
 
-  const openSubjectInPortal = (subjectId: SubjectId) => {
-    playSanctuaryChime('tab');
-    setSelectedSubjectId(subjectId);
-    setBaciiTab('study');
-    setCurrentPortal('bacii');
-  };
-
-  const handleFlashcardDrill = (subjectId: SubjectId) => {
-    playSanctuaryChime('tab');
-    setSelectedSubjectId(subjectId);
-    setCurrentPortal('flashcards');
-  };
-
-  const presencePct = Math.min(
-    100,
-    Math.round((activeSecondsToday / requiredAttendanceSeconds) * 100)
-  );
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-10">
-      {/* 1. MODULAR SANCTUARY HERO & STEPPED COUNTDOWN LEDGER (Image #2 + Image #3) */}
-      <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: Panoramic Welcome + KaTeX Study Intention Pin */}
-        <div className="lg:col-span-7 game-panel overflow-hidden flex flex-col justify-between">
-          <div className="p-6 sm:p-8 space-y-5 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{user.school || 'Grade 12 Scholar'}</span>
-                <span className="opacity-50">·</span>
-                <span className="theme-text-muted">
-                  {language === 'km'
-                    ? `ថ្ងៃ${todaySchedule.dayNameKm}`
-                    : todaySchedule.dayNameEn}
+    <div className="page-enter space-y-6">
+      <div className="dash-grid">
+        {/* Left Statistics Card (Screenshot mobile-dashboard.png) */}
+        <Reveal className="dash-stats card">
+          <div className="stats-top">
+            <div className="avatar-wrap">
+              <span className="avatar">
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  className="w-full h-full object-cover rounded-full"
+                />
+              </span>
+              <svg className="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+                <circle className="ring-track" cx="50" cy="50" r="46" />
+                <circle
+                  className="ring-fill"
+                  cx="50"
+                  cy="50"
+                  r="46"
+                  strokeDasharray={2 * Math.PI * 46}
+                  strokeDashoffset={2 * Math.PI * 46 * (1 - presenceRatio)}
+                />
+              </svg>
+              <span className="grade-badge" title="Target Grade">
+                {user.targetGrade || 'A'}
+              </span>
+            </div>
+
+            <div className="grow min-w-0">
+              <div className="greeting truncate">
+                {t.welcomeBack}, {user.name} 👋
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold font-khmer-heading leading-tight truncate">
+                {language === 'km' ? 'វិហារសិក្សាផ្ទាល់ខ្លួន' : 'Your Custom Sanctuary'}
+              </h2>
+              <div className="text-xs text-[var(--muted)] truncate font-medium">
+                {user.school || 'Bak Touk High School'}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--muted)]">
+              {language === 'km' ? 'សកម្មភាពសរុបប្រចាំខែ' : 'TOTAL MONTH ACTIVITY'}
+            </div>
+            <div className="row items-baseline gap-2 mt-0.5">
+              <span className="big-num grad-text font-extrabold tabular-nums">
+                {monthActivityPct}%
+              </span>
+              <span className="text-xs text-[var(--muted)] font-medium">
+                {language === 'km' ? 'ខែនេះ' : 'this month'}
+              </span>
+            </div>
+          </div>
+
+          {/* 3 Metric Progress Bars */}
+          <div className="stat-bars">
+            <div className="stat-bar-row">
+              <span className="font-semibold text-xs text-[var(--ink-soft)]">
+                {language === 'km' ? 'វត្តមាន' : 'Attendance'}
+              </span>
+              <span className="mono font-bold text-xs tabular-nums">{presencePct}%</span>
+              <div className="progress col-span-2">
+                <span style={{ width: `${presencePct}%`, background: 'var(--accent)' }} />
+              </div>
+            </div>
+
+            <div className="stat-bar-row">
+              <span className="font-semibold text-xs text-[var(--ink-soft)]">
+                {language === 'km' ? 'ការផ្ដោតអារម្មណ៍' : 'Focus'}
+              </span>
+              <span className="mono font-bold text-xs tabular-nums">{focusPct}%</span>
+              <div className="progress col-span-2">
+                <span style={{ width: `${focusPct}%`, background: 'var(--pink)' }} />
+              </div>
+            </div>
+
+            <div className="stat-bar-row">
+              <span className="font-semibold text-xs text-[var(--ink-soft)]">
+                {language === 'km' ? 'ភាពពេញលេញ' : 'Completion'}
+              </span>
+              <span className="mono font-bold text-xs tabular-nums">{completionPct}%</span>
+              <div className="progress col-span-2">
+                <span style={{ width: `${completionPct}%`, background: 'var(--yellow)' }} />
+              </div>
+            </div>
+          </div>
+
+          {/* 3 KPI summary tiles */}
+          <div className="kpi-row">
+            <div className="kpi">
+              <span className="icon-circle bg-[var(--accent-soft)]">
+                <BookOpen className="w-4 h-4 text-[var(--accent)]" />
+              </span>
+              <span className="kpi-val tabular-nums font-bold">1</span>
+              <span className="kpi-label">
+                {language === 'km' ? 'កំពុងរៀន' : 'In progress'}
+              </span>
+            </div>
+
+            <div className="kpi">
+              <span className="icon-circle" style={{ background: 'rgba(245,196,81,0.25)' }}>
+                <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+              </span>
+              <span className="kpi-val tabular-nums font-bold">{countdownDays}</span>
+              <span className="kpi-label">
+                {language === 'km' ? 'ថ្ងៃដល់ប្រឡង' : 'Days to exam'}
+              </span>
+            </div>
+
+            <div className="kpi">
+              <span className="icon-circle" style={{ background: 'rgba(143,224,196,0.28)' }}>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
+              </span>
+              <span className="kpi-val tabular-nums font-bold">
+                {completedCount}/{totalLessons}
+              </span>
+              <span className="kpi-label">
+                {language === 'km' ? 'មេរៀនរួច' : 'Lessons done'}
+              </span>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* Right Area */}
+        <div className="dash-right">
+          {/* Top Hero Strip: 3 Cards */}
+          <div className="hero-strip">
+            {/* Card 1: Exam Countdown */}
+            <Reveal className="hero-card glass">
+              <span className="eyebrow flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>{language === 'km' ? 'រាប់ថយក្រោយបាក់ឌុប' : 'NATIONAL EXAM COUNTDOWN'}</span>
+              </span>
+              <div className="row items-baseline gap-2">
+                <span className="countdown-num grad-text font-black tabular-nums">
+                  {countdownDays}
+                </span>
+                <span className="countdown-unit font-bold">
+                  {language === 'km' ? 'ថ្ងៃ' : 'days'}
                 </span>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSanctuaryChime('tab');
-                  setBaciiTab('progress');
-                  setCurrentPortal('bacii');
-                }}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl theme-muted border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors"
-                title={language === 'km' ? 'ថ្ងៃសិក្សាជាប់ៗគ្នា' : 'Daily Study Streak'}
-              >
-                <Flame className="w-4 h-4 theme-accent-text streak-flame-animated" />
-                <span className="font-mono font-bold tabular-nums theme-accent-text">
-                  {user.streakDays}d
+              <div className="meta-row">
+                <span className="chip text-[11px]">
+                  {language === 'km' ? 'កាលបរិច្ឆេទសាកល្បង' : 'Tentative date'}: 8/17/2027
                 </span>
-              </button>
-            </div>
-
-            <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-khmer-heading font-bold leading-tight">
-                {t.welcomeBack}, <span className="aurora-text">{user.name}</span>
-              </h1>
-            </div>
-
-            {/* Interactive Inline Study Intention & KaTeX Motto Pin */}
-            <div className="theme-muted border rounded-2xl p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider theme-accent-text">
-                  {language === 'km' ? 'គោលដៅផ្ដោតអារម្មណ៍ថ្ងៃនេះ' : "Today's Focus Intention"}
+                <span className="chip text-[11px] flex items-center gap-1">
+                  <Hourglass className="w-3 h-3 text-[var(--accent)]" />
+                  <span>
+                    {language === 'km' ? 'វេនបន្ទាប់' : 'Next cutoff'}: {nextSubjectCutoff?.cutoffTimeStr || '19:00'}
+                  </span>
                 </span>
-                <div className="flex items-center gap-1.5">
+              </div>
+              <p className="text-[11px] text-[var(--muted)] leading-relaxed mt-auto">
+                {language === 'km'
+                  ? 'កាលបរិច្ឆេទបណ្ដោះអាសន្ន។ សូមផ្ទៀងផ្ទាត់ជាមួយសេចក្ដីប្រកាសផ្លូវការរបស់ក្រសួង។'
+                  : 'Tentative date. Confirm with the official MoEYS calendar notice.'}
+              </p>
+            </Reveal>
+
+            {/* Card 2: Streak Orb */}
+            <Reveal delay={60} className="hero-card glass">
+              <span className="eyebrow flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-[var(--accent)] streak-flame-animated" />
+                <span>{language === 'km' ? 'អ័រអរ៉ូរ៉ាវត្តមាន' : 'STREAK SANCTUARY ORB'}</span>
+              </span>
+              <div className="orb-wrap">
+                <div
+                  className={`orb ${user.streakDays > 0 ? 'active' : ''}`}
+                  style={{ '--orb-level': presenceRatio } as React.CSSProperties}
+                  role="img"
+                  aria-label={`Presence: ${presencePct}%`}
+                >
+                  <span className="orb-core" />
+                  <span className="orb-sheen" />
+                </div>
+                <div>
+                  <div className="text-3xl font-black font-mono tabular-nums leading-none">
+                    {user.streakDays}
+                  </div>
+                  <div className="text-xs text-[var(--muted)] font-medium mt-1">
+                    {language === 'km' ? 'ថ្ងៃជាប់ៗគ្នា' : 'Day Streak'}
+                  </div>
+                  <div className="text-[11px] text-[var(--accent-text)] font-semibold mt-1">
+                    {Math.floor(activeSecondsToday / 60)}/30 min ·{' '}
+                    {todayAttendance.status === 'present' ? 'Present' : 'Logging'}
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            {/* Card 3: Today's Focus Note */}
+            <Reveal delay={120} className="focus-note glass">
+              <div className="row between">
+                <span className="eyebrow flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <span>{language === 'km' ? 'គោលដៅថ្ងៃនេះ' : "TODAY'S FOCUS"}</span>
+                </span>
+                {!isEditingIntention && (
                   <button
                     type="button"
                     onClick={() => {
                       setDraftIntention(intentionState.text);
-                      setIsEditingIntention((v) => !v);
+                      setIsEditingIntention(true);
                     }}
-                    className="p-1.5 rounded-lg theme-surface border theme-text-muted hover:text-[var(--accent-primary)] transition-colors"
-                    title={language === 'km' ? 'កែគោលដៅថ្ងៃនេះ' : 'Edit study intention'}
+                    className="btn-icon w-7 h-7 min-w-[28px]"
+                    aria-label="Edit intention"
                   >
-                    <Pencil className="w-3 h-3" />
+                    <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleCycleMotto}
-                    className="p-1.5 rounded-lg theme-surface border theme-text-muted hover:text-[var(--accent-primary)] transition-colors"
-                    title={language === 'km' ? 'ប្ដូររូបមន្តលើកទឹកចិត្ត' : 'Cycle KaTeX motto'}
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                  </button>
-                </div>
+                )}
               </div>
 
               {isEditingIntention ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
+                <div className="space-y-2">
+                  <textarea
                     value={draftIntention}
                     onChange={(e) => setDraftIntention(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveCustomIntention();
-                    }}
+                    maxLength={140}
+                    rows={2}
+                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--input-bg)] text-[var(--ink)] focus:outline-none"
                     placeholder={
                       language === 'km'
-                        ? 'សរសេរគោលដៅសិក្សារបស់អ្នកថ្ងៃនេះ...'
-                        : 'Write your focus goal for today...'
+                        ? 'កំណត់គោលដៅរៀនថ្ងៃនេះ...'
+                        : 'Set your study intention today...'
                     }
-                    className="flex-1 px-3 py-1.5 text-xs theme-surface border rounded-xl focus:outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={handleSaveCustomIntention}
-                    className="px-3 py-1.5 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Save</span>
-                  </button>
+                  <div className="row gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveCustomIntention}
+                      className="btn btn-sm btn-primary py-1 px-3"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>{language === 'km' ? 'រក្សាទុក' : 'Save'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingIntention(false)}
+                      className="btn btn-sm btn-ghost py-1 px-3"
+                    >
+                      {language === 'km' ? 'បោះបង់' : 'Cancel'}
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <p className="text-xs sm:text-sm theme-text-muted">
-                  {intentionState.text
-                    ? intentionState.text
-                    : language === 'km'
-                    ? activeMotto.km
-                    : activeMotto.en}
+                <p className="text-xs sm:text-sm font-semibold text-[var(--ink)] leading-snug">
+                  {intentionState.text || (
+                    <span className="text-[var(--muted)] font-normal italic">
+                      {language === 'km'
+                        ? 'ចុចរូបខ្មៅដៃ ដើម្បីកំណត់គោលដៅផ្ទាល់ខ្លួន...'
+                        : 'Click pencil to set personal focus note...'}
+                    </span>
+                  )}
                 </p>
               )}
 
-              <div className="text-sm sm:text-base font-semibold theme-accent-text pt-0.5 overflow-x-auto">
-                <MathText text={activeMotto.katex} />
-              </div>
-            </div>
-          </div>
+              <p className="motto text-xs font-medium text-[var(--muted)] mt-auto pt-1">
+                {language === 'km' ? activeMotto.km : activeMotto.en}
+              </p>
 
-          {/* Bottom Corner Cozy Desk Spot Showcase Strip */}
-          <div className="relative h-40 sm:h-44 overflow-hidden border-t border-[var(--border-cozy)]">
-            <img
-              src={cozyHeroImg}
-              alt="Cozy Study Sanctuary Desk"
-              className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-            <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between text-white text-xs">
-              <span className="font-khmer-heading font-semibold drop-shadow">
-                {language === 'km'
-                  ? 'បន្ទប់រៀនត្រៀមប្រឡងបាក់ឌុប · MoEYS Grade 12'
-                  : 'Grade 12 Sanctuary · Focus & Mastery'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  playSanctuaryChime('tab');
-                  setBaciiTab('study');
-                  setCurrentPortal('bacii');
-                }}
-                className="circular-arrow-btn shadow-md"
-                aria-label="Open Study Tab"
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Image #3 Stepped Exam Countdown & Presence Ledger */}
-        <div className="lg:col-span-5 ledger-card flex flex-col justify-between">
-          <div>
-            {/* Dark Crest Ledger Header */}
-            <div className="ledger-header space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold flex items-center gap-1.5 opacity-90">
-                  <Calendar className="w-4 h-4" />
-                  <span>{t.baciiExamCountdown}</span>
+              <div className="meta-row">
+                <span className="chip text-[11px]">
+                  {Math.round(user.studyMinutesToday)} / {user.studyGoalMinutes || 60}m
                 </span>
-                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-white/15">
-                  Target Grade {user.targetGrade}
+                <span className="chip text-[11px] text-[var(--accent-text)] font-semibold">
+                  Grade {user.targetGrade || 'A'} Target
                 </span>
               </div>
+            </Reveal>
+          </div>
 
-              <div className="grid grid-cols-4 gap-2 text-center pt-1">
-                {[
-                  { val: countdown.days, label: t.daysLeft },
-                  { val: countdown.hours, label: t.hours },
-                  { val: countdown.mins, label: t.minutes },
-                  { val: countdown.secs, label: 'sec' },
-                ].map((unit, i) => (
-                  <div key={i} className="rounded-xl bg-white/10 py-2 px-1">
-                    <span className="block text-xl sm:text-2xl font-mono font-bold tabular-nums">
-                      {unit.val}
-                    </span>
-                    <span className="text-[10px] opacity-75 block">{unit.label}</span>
+          {/* Accent Panel: Your Subjects Carousel */}
+          <Reveal
+            delay={80}
+            className="accent-panel"
+            onPointerMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setPanelPos({
+                x: ((e.clientX - r.left) / r.width) * 100,
+                y: ((e.clientY - r.top) / r.height) * 100,
+              });
+            }}
+            style={{
+              '--mx': `${panelPos.x}%`,
+              '--my': `${panelPos.y}%`,
+            } as React.CSSProperties}
+          >
+            <div className="accent-inner">
+              <div className="accent-head">
+                <div>
+                  <span
+                    className="eyebrow"
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.4)',
+                      borderColor: 'transparent',
+                    }}
+                  >
+                    {language === 'km' ? 'មុខវិជ្ជាស្នូលទាំង ៦' : '6 Core Subjects'}
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-bold font-khmer-heading text-[var(--panel-ink)] mt-0.5">
+                    {language === 'km' ? 'មុខវិជ្ជាសិក្សារបស់អ្នក' : 'Your Subject Sanctum'}
+                  </h2>
+                </div>
+
+                <div className="row gap-2">
+                  <div className="carousel-arrows hidden sm:flex gap-1.5">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => scrollCarousel(-1)}
+                      aria-label="Previous"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => scrollCarousel(1)}
+                      aria-label="Next"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBaciiTab('study');
+                      setCurrentPortal('bacii');
+                    }}
+                    className="btn btn-sm text-xs font-semibold py-1.5 px-3 rounded-full"
+                  >
+                    {language === 'km' ? 'មើលទាំងអស់' : 'View all'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Subject Cards Carousel */}
+              <div className="carousel" ref={carouselRef}>
+                {subjectsData.map((s) => {
+                  const Icon = getSubjectIcon(s.icon);
+                  const subCompleted =
+                    user.completedLessons?.filter((id) => id.startsWith(`${s.id}-`)).length || 0;
+                  const pct = Math.round((subCompleted / Math.max(1, s.totalLessons)) * 100);
+
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="scard cursor-pointer group"
+                      onClick={() => openSubjectInPortal(s.id)}
+                    >
+                      <div className="scard-tags">
+                        <span className="chip text-[10px] uppercase font-mono font-bold">
+                          {s.code}
+                        </span>
+                        <span className="chip text-[10px]">
+                          {s.totalLessons} {language === 'km' ? 'មេរៀន' : 'lessons'}
+                        </span>
+                      </div>
+
+                      <span
+                        className="icon-square group-hover:scale-110 transition-transform"
+                        style={{
+                          background: TINT_COLORS[s.id] || 'rgba(242,112,74,0.2)',
+                          color: '#241410',
+                        }}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </span>
+
+                      <h3 className="text-base font-bold font-khmer-heading leading-snug">
+                        {language === 'km' ? s.nameKm : s.nameEn}
+                      </h3>
+
+                      <div className="scard-pct">
+                        {pct}%{' '}
+                        <small className="text-[11px] font-medium text-[var(--muted)]">
+                          {language === 'km' ? 'បានរៀន' : 'studied'}
+                        </small>
+                      </div>
+
+                      <div className="progress">
+                        <span style={{ width: `${pct}%` }} />
+                      </div>
+
+                      <div className="tutor-row">
+                        <span className="tutor-avatar">Mo</span>
+                        <span className="truncate">MoEYS G12 Curriculum</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          </Reveal>
 
-            {/* Hairline Divided Ledger Rows */}
-            <div className="ledger-rows text-xs">
-              <div className="ledger-row">
-                <span className="theme-text-muted flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>{t.dailyGoal}</span>
-                </span>
-                <span className="font-mono font-bold tabular-nums">
-                  {studyMinutesToday} / {user.studyGoalMinutes || 60} {t.minutesStudied}
-                </span>
-              </div>
-
-              <div className="ledger-row flex-col items-stretch gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">
-                    {todayAttendance.status === 'present'
-                      ? language === 'km'
-                        ? 'វត្តមានថ្ងៃនេះ៖ វត្តមាន (Present)'
-                        : 'Today Presence: Present'
-                      : language === 'km'
-                      ? `វត្តមានថ្ងៃនេះ៖ ${Math.floor(activeSecondsToday / 60)}:${String(
-                          activeSecondsToday % 60
-                        ).padStart(2, '0')} / 30:00`
-                      : `Presence: ${Math.floor(activeSecondsToday / 60)}:${String(
-                          activeSecondsToday % 60
-                        ).padStart(2, '0')} / 30:00`}
+          {/* Bottom Grid: Study Process Chart & AI Helper Card */}
+          <div className="dash-bottom">
+            {/* Study Process Bar Chart */}
+            <Reveal className="card p-5 flex flex-col justify-between">
+              <div className="row between wrap gap-2">
+                <div>
+                  <span className="eyebrow flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>{language === 'km' ? 'ដំណើរការសិក្សា' : 'STUDY PROCESS'}</span>
                   </span>
-                  <span className="font-mono text-[11px] theme-text-muted">
-                    {language === 'km'
-                      ? `មុនម៉ោង ${nextSubjectCutoff.cutoffTimeStr}`
-                      : `Cutoff ${nextSubjectCutoff.cutoffTimeStr}`}
-                  </span>
+                  <h3 className="text-lg font-bold font-khmer-heading mt-0.5">
+                    {language === 'km' ? 'សន្ទុះនៃការរៀនសូត្រ' : 'Preparation Velocity'}
+                  </h3>
                 </div>
-                <div className="h-1.5 rounded-full theme-muted overflow-hidden">
-                  <div
-                    className={`progress-shimmer h-full rounded-full transition-all duration-500 ${
-                      todayAttendance.status === 'present' ? 'bg-emerald-500' : 'theme-accent-bg'
+
+                <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--input-bg)] border border-[var(--hairline)]">
+                  <button
+                    type="button"
+                    onClick={() => setProcessView('week')}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all ${
+                      processView === 'week'
+                        ? 'bg-[var(--accent)] text-white shadow-xs'
+                        : 'text-[var(--muted)]'
                     }`}
-                    style={{ width: `${presencePct}%` }}
-                  />
+                  >
+                    {language === 'km' ? 'សប្តាហ៍' : 'Week'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProcessView('month')}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all ${
+                      processView === 'month'
+                        ? 'bg-[var(--accent)] text-white shadow-xs'
+                        : 'text-[var(--muted)]'
+                    }`}
+                  >
+                    {language === 'km' ? 'ខែ' : 'Month'}
+                  </button>
                 </div>
               </div>
 
-              <div className="ledger-row">
-                <span className="theme-text-muted flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 theme-accent-text shrink-0" />
-                  <span>{language === 'km' ? 'ពិន្ទុប្រចាំខែសាលា' : 'School Score Record'}</span>
-                </span>
-                <span className="font-mono font-bold tabular-nums">
-                  {latestRecordedSchool ? `${latestRecordedSchool.schoolScorePercent}%` : '—'}
-                </span>
+              {/* Animated Bars */}
+              <div className="chart-bars">
+                {chartData.map((col, idx) => {
+                  const isBest = idx === bestChartIdx;
+                  return (
+                    <div
+                      key={col.label}
+                      className={`chart-col ${isBest ? 'active' : ''}`}
+                    >
+                      <span className="chart-chip font-mono text-[11px]">
+                        {col.display}
+                      </span>
+                      <div className="bar-track">
+                        <div
+                          className="bar-fill"
+                          style={{
+                            transform: `scaleY(${Math.max(0.08, col.value)})`,
+                          }}
+                        />
+                      </div>
+                      <span className="chart-label">{col.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Reveal>
+
+            {/* AI Exercise Helper Card */}
+            <Reveal delay={60} className="ai-card card">
+              <div className="ai-art" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <span className="ai-gloss" />
               </div>
 
-              <div className="ledger-row">
-                <span className="theme-text-muted flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 theme-accent-text shrink-0" />
-                  <span>{language === 'km' ? 'វិញ្ញាសាសាកល្បង' : 'Mock Exams Saved'}</span>
-                </span>
-                <span className="font-mono font-bold tabular-nums">
-                  {examResults.length} {language === 'km' ? 'វិញ្ញាសា' : 'Exams'}
-                </span>
+              <div className="ai-content">
+                <div>
+                  <span className="eyebrow flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.7)' }}>
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>{language === 'km' ? 'ជំនួយការលំហាត់ AI' : 'EXERCISE REASONING'}</span>
+                  </span>
+                  <h3 className="text-xl font-bold font-khmer-heading mt-1">
+                    {language === 'km'
+                      ? 'ដោះស្រាយលំហាត់ & ក្រាបគណិតវិទ្យា'
+                      : 'Ask Any Formula or Exercise'}
+                  </h3>
+                  <p className="text-xs text-[var(--muted)] leading-relaxed mt-1 max-w-sm">
+                    {language === 'km'
+                      ? 'បញ្ចូលលំហាត់គណិត រូប ឬគីមីវិទ្យា ដើម្បីទទួលបានការបកស្រាយជា KaTeX និងក្រាបអនុគមន៍ភ្លាមៗ។'
+                      : 'Step-by-step KaTeX reasoning with automated Cartesian graphing.'}
+                  </p>
+                </div>
+
+                <form onSubmit={handleAskSubmit} className="ai-input-row">
+                  <input
+                    type="text"
+                    value={askQuery}
+                    onChange={(e) => setAskQuery(e.target.value)}
+                    placeholder={
+                      language === 'km'
+                        ? 'ឧទាហរណ៍៖ f(x) = x^2 - 4x + 3, pH = -log[H3O+]...'
+                        : 'e.g., f(x) = x^2 - 4x + 3, or Gibbs Free Energy...'
+                    }
+                  />
+                  <button
+                    type="submit"
+                    className="send-btn"
+                    title={language === 'km' ? 'ដោះស្រាយ' : 'Solve'}
+                    aria-label="Submit problem"
+                  >
+                    <Send className="w-4 h-4 ml-0.5" />
+                  </button>
+                </form>
               </div>
-            </div>
+            </Reveal>
           </div>
 
-          <div className="p-4 border-t border-[var(--border-cozy)] flex items-center gap-2.5">
+          {/* Bottom 3 Feature Banners */}
+          <div className="banner-row">
+            <button
+              type="button"
+              onClick={() => {
+                playSanctuaryChime('launch');
+                setBaciiTab('exam');
+                setCurrentPortal('bacii');
+              }}
+              className="banner accent cursor-pointer group"
+            >
+              <span className="icon-circle group-hover:scale-110 transition-transform">
+                <ClipboardCheck className="w-5 h-5 text-[var(--panel-ink)]" />
+              </span>
+              <div className="min-w-0 text-left">
+                <h3 className="font-bold font-khmer-heading leading-tight">
+                  {language === 'km' ? 'បន្ទប់ប្រឡងសាកល្បង A4' : 'Mock Exam Chamber'}
+                </h3>
+                <p className="opacity-80 text-xs">
+                  {language === 'km'
+                    ? 'ក្រដាសប្រឡង MoEYS និងការដាក់ពិន្ទុ'
+                    : 'A4 Printable Papers & AI Khmer Essay Grading'}
+                </p>
+              </div>
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 playSanctuaryChime('tab');
-                setBaciiTab('study');
+                setBaciiTab('video');
                 setCurrentPortal('bacii');
               }}
-              className="flex-1 py-2.5 px-4 rounded-xl theme-accent-bg text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="banner glass cursor-pointer group"
             >
-              <span>{t.openBaciiPortal}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span className="icon-circle group-hover:scale-110 transition-transform">
+                <Video className="w-5 h-5 text-[var(--accent)]" />
+              </span>
+              <div className="min-w-0 text-left">
+                <h3 className="font-bold font-khmer-heading leading-tight">
+                  {language === 'km' ? 'ថ្នាក់រៀនវីដេអូកម្ពុជា' : 'Video Classroom'}
+                </h3>
+                <p className="text-[var(--muted)] text-xs">
+                  {language === 'km'
+                    ? 'មេរៀនតាមជំពូក និងឆានែលល្បីៗ'
+                    : 'Curated Khmer YouTube Lessons & Playlists'}
+                </p>
+              </div>
             </button>
+
             <button
               type="button"
               onClick={() => {
@@ -400,265 +754,27 @@ export const DashboardView: React.FC = () => {
                 setBaciiTab('progress');
                 setCurrentPortal('bacii');
               }}
-              className="py-2.5 px-4 rounded-xl theme-muted border text-xs font-semibold"
+              className="banner glass cursor-pointer group"
             >
-              {language === 'km' ? 'វឌ្ឍនភាព' : 'Progress'}
+              <span className="icon-circle group-hover:scale-110 transition-transform">
+                <TrendingUp className="w-5 h-5 text-[var(--accent)]" />
+              </span>
+              <div className="min-w-0 text-left">
+                <h3 className="font-bold font-khmer-heading leading-tight">
+                  {language === 'km' ? 'របាយការណ៍ & និទ្ទេសព្យាករណ៍' : 'Progress & Predictions'}
+                </h3>
+                <p className="text-[var(--muted)] text-xs">
+                  {language === 'km'
+                    ? 'ប្រៀបធៀបពិន្ទុសាលា និងព្យាករណ៍និទ្ទេស'
+                    : 'School Score Ledger & Predicted BACII Grade'}
+                </p>
+              </div>
             </button>
           </div>
         </div>
-      </Reveal>
-
-      {/* 2. STACKED HORIZONTAL RIBBON PORTAL BANNERS (Image #5 Structural Blueprint) */}
-      <div className="space-y-4">
-        <Reveal className="flex items-center justify-between gap-2">
-          <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-            {language === 'km' ? 'ច្រកចូលផ្នែកសិក្សាសំខាន់ៗ' : 'Sanctuary Portals'}
-          </h2>
-          <span className="text-xs theme-text-muted hidden sm:inline">
-            {language === 'km' ? 'ជ្រើសរើសបន្ទប់សិក្សា ឬសាកល្បង' : 'Direct portal ribbons'}
-          </span>
-        </Reveal>
-
-        <div className="space-y-3.5">
-          {/* Ribbon 1: Filled Accent Left Medallion -> BACII Portal */}
-          <Reveal>
-            <button
-              type="button"
-              onClick={() => {
-                playSanctuaryChime('tab');
-                setBaciiTab('study');
-                setCurrentPortal('bacii');
-              }}
-              className="ribbon-banner ribbon-banner-notched ribbon-banner-filled w-full text-left group"
-            >
-              <div className="ribbon-medallion bg-black/25 text-white border border-white/25 group-hover:scale-105 transition-transform">
-                <GraduationCap className="w-6 h-6" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-khmer-heading font-bold text-base sm:text-lg truncate">
-                    {t.baciiPortalTitle}
-                  </span>
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/25">
-                    ACTIVE CORE
-                  </span>
-                </div>
-                <p className="text-xs opacity-90 truncate mt-0.5">
-                  {language === 'km'
-                    ? 'កាលវិភាគ · មេរៀន & រូបមន្ត KaTeX · ជំនួយការ AI · វិញ្ញាសា A4'
-                    : 'Weekly Schedule · KaTeX Study Slides · AI Helper · A4 Mock Exams'}
-                </p>
-              </div>
-              <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </Reveal>
-
-          {/* Ribbon 2: Dark Outline Right Medallion -> Scholarship Demo Portal */}
-          <Reveal delayMs={60}>
-            <button
-              type="button"
-              onClick={() => {
-                playSanctuaryChime('tab');
-                setCurrentPortal('scholarship');
-              }}
-              className="ribbon-banner ribbon-banner-notched ribbon-banner-outline w-full text-left group"
-            >
-              <ArrowRight className="w-5 h-5 shrink-0 rotate-180 opacity-60 hidden sm:block group-hover:-translate-x-1 transition-transform" />
-              <div className="flex-1 min-w-0 sm:text-right">
-                <div className="flex flex-wrap items-center sm:justify-end gap-2">
-                  <span className="demo-chip text-[9px] font-bold px-2 py-0.5 rounded-full">
-                    DEMO
-                  </span>
-                  <span className="font-khmer-heading font-bold text-base sm:text-lg truncate">
-                    {t.scholarshipTitle}
-                  </span>
-                </div>
-                <p className="text-xs opacity-80 truncate mt-0.5">
-                  {language === 'km'
-                    ? 'MEXT · CSC · GKS · Chevening · Fulbright · ផែនការ & តាមដានពាក្យ'
-                    : 'International programs, timeline roadmap & application tracker preview'}
-                </p>
-              </div>
-              <div className="ribbon-medallion theme-accent-soft theme-accent-text border border-[var(--accent-primary)]/40 group-hover:scale-105 transition-transform">
-                <Award className="w-6 h-6" />
-              </div>
-            </button>
-          </Reveal>
-
-          {/* Ribbon 3: Filled Accent Left Medallion -> Cozy Focus Lounge */}
-          <Reveal delayMs={120}>
-            <button
-              type="button"
-              onClick={() => {
-                playSanctuaryChime('tab');
-                setCurrentPortal('study-room');
-              }}
-              className="ribbon-banner ribbon-banner-notched ribbon-banner-filled w-full text-left group"
-            >
-              <div className="ribbon-medallion bg-black/25 text-white border border-white/25 group-hover:scale-105 transition-transform">
-                <Coffee className="w-6 h-6" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-khmer-heading font-bold text-base sm:text-lg truncate">
-                  {language === 'km'
-                    ? 'បន្ទប់ស្ងប់ស្ងាត់ Cozy Focus Sanctuary'
-                    : 'Cozy Focus Room & Breath Halo'}
-                </div>
-                <p className="text-xs opacity-90 truncate mt-0.5">
-                  {language === 'km'
-                    ? 'នាឡិកា Pomodoro ២៥នាទី · ដង្ហើមផ្ដោតអារម្មណ៍ · សំឡេងភ្លៀង & កាហ្វេ'
-                    : '25m Pomodoro timer · Breath Halo Curtain · Ambient soundscapes'}
-                </p>
-              </div>
-              <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </Reveal>
-        </div>
       </div>
-
-      {/* 3. MODULAR 6 SUBJECT SHOWCASE GRID (Image #2 Blueprint) */}
-      <div className="space-y-5">
-        <Reveal className="flex items-center justify-between gap-3">
-          <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">{t.subjectsTitle}</h2>
-          <span className="text-xs font-mono theme-text-muted">6 Core Subjects</span>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {subjectsData.map((subject, idx) => {
-            const Icon = getSubjectIcon(subject.icon);
-            const completedCount = user.completedLessons.filter((lid) =>
-              lid.startsWith(subject.id.slice(0, 3))
-            ).length;
-            const progress = Math.min(
-              100,
-              Math.round(
-                ((completedCount || subject.completedLessons) / Math.max(1, subject.totalLessons)) *
-                  100
-              )
-            );
-
-            return (
-              <Reveal key={subject.id} delayMs={(idx % 3) * 70}>
-                <div className="game-tile sheen p-6 flex flex-col justify-between space-y-4 h-full group">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div
-                        className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xs shrink-0"
-                        style={{ backgroundColor: subject.color }}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-xs font-mono font-semibold theme-text-muted tabular-nums">
-                        {subject.examMinutes}m · {t.coefficient} {subject.coefficient}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-lg font-khmer-heading font-bold">
-                        <MathText text={language === 'km' ? subject.nameKm : subject.nameEn} />
-                      </h3>
-                      <p className="text-xs theme-text-muted mt-1 line-clamp-2 leading-relaxed">
-                        <MathText
-                          text={language === 'km' ? subject.descriptionKm : subject.descriptionEn}
-                        />
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {(language === 'km' ? subject.highYieldTopicsKm : subject.highYieldTopicsEn)
-                        .slice(0, 3)
-                        .map((topic, i) => (
-                          <span
-                            key={i}
-                            className="text-[10px] px-2 py-0.5 rounded-lg theme-muted border"
-                          >
-                            <MathText text={topic} />
-                          </span>
-                        ))}
-                    </div>
-
-                    <div className="space-y-1 pt-1">
-                      <div className="flex items-center justify-between text-[11px] theme-text-muted">
-                        <span>
-                          {subject.totalLessons} {t.lessons}
-                        </span>
-                        <span className="font-mono font-bold tabular-nums">{progress}%</span>
-                      </div>
-                      <div className="h-1.5 theme-muted rounded-full overflow-hidden">
-                        <div
-                          className="progress-shimmer h-full rounded-full transition-all duration-500"
-                          style={{ width: `${progress}%`, backgroundColor: subject.color }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-[var(--border-cozy)] flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleFlashcardDrill(subject.id)}
-                      className="px-3 py-1.5 text-xs font-medium theme-muted border rounded-xl flex items-center gap-1.5 hover:border-[var(--accent-primary)] transition-colors"
-                    >
-                      <Layers className="w-3.5 h-3.5 theme-accent-text" />
-                      <span>{t.decks}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openSubjectInPortal(subject.id)}
-                      className="inline-flex items-center gap-2 text-xs font-semibold theme-accent-text hover:opacity-85 transition-opacity"
-                    >
-                      <span>{language === 'km' ? 'ចូលរៀនមេរៀន' : 'Study Subject'}</span>
-                      <span className="circular-arrow-btn">
-                        <ArrowRight className="w-4 h-4" />
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4. MODULAR SPOT ART SANCTUARY CORNER SHOWCASE (Image #2 Split Strip) */}
-      <Reveal className="game-panel overflow-hidden grid grid-cols-1 md:grid-cols-12 items-center">
-        <div className="md:col-span-4 h-44 md:h-full overflow-hidden">
-          <img
-            src={studySpotImg}
-            alt="Study Sanctuary Corner"
-            className="w-full h-full object-cover object-center"
-          />
-        </div>
-        <div className="md:col-span-8 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider theme-accent-text">
-              {language === 'km' ? 'ប្រព័ន្ធប័ណ្ណសិក្សាស្វ័យប្រវត្តិ' : 'Auto-Generated Recall Deck'}
-            </span>
-            <h3 className="text-lg font-khmer-heading font-bold">
-              {language === 'km'
-                ? 'ទន្ទេញរូបមន្ត & និយមន័យពីមេរៀនដែលអ្នកបានរៀនរួច'
-                : 'Review Flashcards Generated From Studied Lessons'}
-            </h3>
-            <p className="text-xs theme-text-muted">
-              {language === 'km'
-                ? `បច្ចុប្បន្នអ្នកបានគូសមេរៀន «បានរៀនរួច» ចំនួន ${user.completedLessons.length} មេរៀន។`
-                : `You currently have ${user.completedLessons.length} completed lessons synced to your recall deck.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              playSanctuaryChime('tab');
-              setCurrentPortal('flashcards');
-            }}
-            className="px-5 py-2.5 rounded-xl theme-accent-bg text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start sm:self-auto"
-          >
-            <Layers className="w-4 h-4" />
-            <span>{t.navFlashcards}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </Reveal>
     </div>
   );
 };
+
+export default DashboardView;

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Reveal } from './Reveal';
-import { MathText } from './MathText';
+import { MathText, toPlainText } from './MathText';
 import scholarshipHeroImg from '../assets/images/scholarship_portal_preview_1796825848371.jpg';
+import { playSanctuaryChime } from '../utils/sanctuaryEffects';
 import {
   Award,
   Sparkles,
@@ -13,18 +14,21 @@ import {
   BookOpen,
   Mic,
   FileText,
-  Languages,
   Compass,
   Rocket,
   GraduationCap,
   CheckCircle2,
   Star,
-  ArrowRight,
+  ArrowUpRight,
   Lock,
   Plane,
   ClipboardList,
   Target,
   TrendingUp,
+  Clock,
+  ChevronDown,
+  ChevronRight,
+  Info,
 } from 'lucide-react';
 
 type ScholarshipPage = 'overview' | 'programs' | 'roadmap' | 'prep' | 'tracker';
@@ -33,6 +37,7 @@ interface ProgramSpec {
   id: string;
   country: string;
   flag: string;
+  strip: string;
   nameKm: string;
   nameEn: string;
   degree: string;
@@ -49,10 +54,11 @@ const PROGRAMS: ProgramSpec[] = [
     id: 'mext',
     country: 'Japan',
     flag: '🇯🇵',
+    strip: 'linear-gradient(90deg,#ffffff,#BC002D)',
     nameKm: 'អាហារូបករណ៍រដ្ឋាភិបាលជប៉ុន MEXT',
     nameEn: 'Japanese Government (MEXT) Undergraduate',
     degree: 'Undergraduate',
-    coverage: ['Full tuition', 'Monthly stipend ¥117,000', 'Airfare'],
+    coverage: ['Full tuition', 'Monthly stipend $¥117{,}000$', 'Airfare'],
     deadline: 'April – May',
     region: 'asia',
     fullyFunded: true,
@@ -63,34 +69,37 @@ const PROGRAMS: ProgramSpec[] = [
     id: 'csc',
     country: 'China',
     flag: '🇨🇳',
+    strip: 'linear-gradient(90deg,#DE2910,#FFDE00)',
     nameKm: 'អាហារូបករណ៍រដ្ឋាភិបាលចិន CSC',
     nameEn: 'Chinese Government Scholarship (CSC)',
     degree: 'Undergraduate / Master',
-    coverage: ['Full tuition', 'CNY 2,500–3,000/mo', 'Dormitory'],
+    coverage: ['Full tuition', '$\\text{CNY } 2{,}500\\text{–}3{,}000/\\text{mo}$', 'Dormitory'],
     deadline: 'February – March',
     region: 'asia',
     fullyFunded: true,
     descKm: 'ផ្អែកលើលទ្ធផលសិក្សា និងកម្រិតភាសាចិន (HSK 4+ សម្រាប់កម្មវិធីភាសាចិន)។',
-    descEn: 'Academic merit + HSK readiness (HSK 4+ for Chinese-taught programs).',
+    descEn: 'Academic merit + HSK readiness (HSK $4+$ for Chinese-taught programs).',
   },
   {
     id: 'gks',
     country: 'South Korea',
     flag: '🇰🇷',
+    strip: 'linear-gradient(90deg,#ffffff,#003478,#CD2E3A)',
     nameKm: 'អាហារូបករណ៍កូរ៉េ GKS',
     nameEn: 'Global Korea Scholarship (GKS)',
     degree: 'Undergraduate',
-    coverage: ['Full tuition', 'KRW 900,000/mo', 'Settlement allowance'],
+    coverage: ['Full tuition', '$\\text{KRW } 900{,}000/\\text{mo}$', 'Settlement allowance'],
     deadline: 'February – April',
     region: 'asia',
     fullyFunded: true,
-    descKm: 'ទាមទារចំណាត់ថ្នាក់ Top 10% ក្នុងថ្នាក់ និងបទសម្ភាសន៍ជំនាញ។',
-    descEn: 'Top 10% high-school rank & interview track (Embassy vs University track).',
+    descKm: 'ទាមទារចំណាត់ថ្នាក់ Top $10\\%$ ក្នុងថ្នាក់ និងបទសម្ភាសន៍ជំនាញ។',
+    descEn: 'Top $10\\%$ high-school rank & interview track (Embassy vs University track).',
   },
   {
     id: 'chevening',
     country: 'United Kingdom',
     flag: '🇬🇧',
+    strip: 'linear-gradient(90deg,#012169,#C8102E,#ffffff)',
     nameKm: 'អាហារូបករណ៍ Chevening',
     nameEn: 'UK Chevening Scholarship',
     degree: 'Master (1 year)',
@@ -99,12 +108,13 @@ const PROGRAMS: ProgramSpec[] = [
     region: 'europe',
     fullyFunded: true,
     descKm: 'សម្រាប់អ្នកដឹកនាំវ័យក្មេង — ត្រូវការបទពិសោធន៍ការងារ ២ ឆ្នាំ។',
-    descEn: 'For emerging leaders — 2 years of work experience required.',
+    descEn: 'For emerging leaders — $2$ years of work experience required.',
   },
   {
     id: 'fulbright',
     country: 'United States',
     flag: '🇺🇸',
+    strip: 'linear-gradient(90deg,#3C3B6E,#B22234,#ffffff)',
     nameKm: 'អាហារូបករណ៍ Fulbright',
     nameEn: 'Fulbright Foreign Student Program',
     degree: 'Master',
@@ -119,6 +129,7 @@ const PROGRAMS: ProgramSpec[] = [
     id: 'moeys',
     country: 'Cambodia',
     flag: '🇰🇭',
+    strip: 'linear-gradient(90deg,#032EA1,#E00025,#ffffff)',
     nameKm: 'អាហារូបករណ៍សម្តេចតេជោ (MoEYS)',
     nameEn: 'National Outstanding BacII Scholars Grant',
     degree: 'Undergraduate (Domestic)',
@@ -133,20 +144,22 @@ const PROGRAMS: ProgramSpec[] = [
     id: 'erasmus',
     country: 'European Union',
     flag: '🇪🇺',
+    strip: 'linear-gradient(90deg,#003399,#FFCC00)',
     nameKm: 'Erasmus Mundus Joint Master',
     nameEn: 'Erasmus Mundus Joint Master Degrees',
     degree: 'Master (EU-wide)',
-    coverage: ['Full tuition', '€1,400/mo', 'Travel & installation'],
+    coverage: ['Full tuition', '$€1{,}400/\\text{mo}$', 'Travel & installation'],
     deadline: 'October – January',
     region: 'europe',
     fullyFunded: true,
     descKm: 'រៀននៅប្រទេសអឺរ៉ុបយ៉ាងតិច ២ ប្រទេស ក្នុងកម្មវិធីតែមួយ។',
-    descEn: 'Study across at least 2 European countries in one joint program.',
+    descEn: 'Study across at least $2$ European countries in one joint program.',
   },
   {
     id: 'adb',
     country: 'Japan / Asia-Pacific',
     flag: '🌏',
+    strip: 'linear-gradient(90deg,#0077C8,#8FE0C4)',
     nameKm: 'អាហារូបករណ៍ ADB–JSP',
     nameEn: 'ADB–Japan Scholarship Program',
     degree: 'Master',
@@ -184,7 +197,7 @@ const ROADMAP = [
     titleKm: 'ជ្រើសរើសកម្មវិធី និងសរសេរ SOP',
     titleEn: 'Shortlist Programs & Craft Your SOP',
     descKm: 'ជ្រើសរើស ៥–៨ កម្មវិធី ហើយសរសេរ Statement of Purpose ឱ្យមានរឿងរ៉ាវផ្ទាល់ខ្លួន។',
-    descEn: 'Shortlist 5–8 programs and write a Statement of Purpose that sounds like you.',
+    descEn: 'Shortlist $5\\text{–}8$ programs and write a Statement of Purpose that sounds like you.',
     icon: FileText,
   },
   {
@@ -221,7 +234,7 @@ const INTERVIEW_QA = [
     qKm: 'សូមណែនាំអំពីខ្លួនអ្នកក្នុង ១ នាទី។',
     qEn: 'Tell us about yourself in one minute.',
     aKm: 'ផ្តោតលើ ៣ ចំណុច៖ អ្នកជានរណា អ្វីដែលអ្នកសិក្សា/ចូលចិត្ត ហើយហេតុអ្វីបានជាជ្រើសរើសកម្មវិធីនេះ។',
-    aEn: 'Structure 3 beats: who you are, what you study/love, and why this program fits your story.',
+    aEn: 'Structure $3$ beats: who you are, what you study/love, and why this program fits your story.',
   },
   {
     qKm: 'ហេតុអ្វីបានជាជ្រើសរើសប្រទេសនេះ?',
@@ -243,14 +256,20 @@ const INTERVIEW_QA = [
   },
 ];
 
-const TRACKER_COLUMNS: Array<{ id: string; labelKm: string; labelEn: string; color: string; cards: Array<{ program: string; note: string; progress: number }> }> = [
+const TRACKER_COLUMNS: Array<{
+  id: string;
+  labelKm: string;
+  labelEn: string;
+  color: string;
+  cards: Array<{ program: string; note: string; progress: number }>;
+}> = [
   {
     id: 'research',
     labelKm: 'កំពុងស្រាវជ្រាវ',
     labelEn: 'Researching',
     color: '#8B5CF6',
     cards: [
-      { program: 'Erasmus Mundus', note: 'Compare 3 joint programs', progress: 30 },
+      { program: 'Erasmus Mundus', note: 'Compare $3$ joint programs', progress: 30 },
       { program: 'ADB–JSP', note: 'Check partner universities', progress: 20 },
     ],
   },
@@ -260,8 +279,8 @@ const TRACKER_COLUMNS: Array<{ id: string; labelKm: string; labelEn: string; col
     labelEn: 'Preparing',
     color: '#F59E0B',
     cards: [
-      { program: 'MEXT 2027', note: 'IELTS 6.5 target · SOP draft 1', progress: 55 },
-      { program: 'GKS 2027', note: 'Top 10% rank proof ready', progress: 45 },
+      { program: 'MEXT 2027', note: 'IELTS $6.5$ target · SOP draft $1$', progress: 55 },
+      { program: 'GKS 2027', note: 'Top $10\\%$ rank proof ready', progress: 45 },
     ],
   },
   {
@@ -287,45 +306,57 @@ const TRACKER_COLUMNS: Array<{ id: string; labelKm: string; labelEn: string; col
   },
 ];
 
-const FlipCard: React.FC<{ q: string; a: string; index: number }> = ({ q, a, index }) => {
+const LANGUAGE_TARGETS = [
+  { lang: 'IELTS', target: '$6.5+$', ratio: 7 / 9, flag: '🇬🇧', descKm: 'សម្រាប់ UK / AU / US', descEn: 'UK · AU · US programs' },
+  { lang: 'TOPIK', target: '$\\text{Lv. }3+$', ratio: 4 / 6, flag: '🇰🇷', descKm: 'សម្រាប់ GKS កូរ៉េ', descEn: 'Korea GKS track' },
+  { lang: 'HSK', target: '$\\text{Lv. }4+$', ratio: 4.5 / 6, flag: '🇨🇳', descKm: 'សម្រាប់ CSC ចិន', descEn: 'China CSC track' },
+  { lang: 'JLPT', target: '$\\text{N3}+$', ratio: 3 / 5, flag: '🇯🇵', descKm: 'សម្រាប់ MEXT ជប៉ុន', descEn: 'Japan MEXT track' },
+];
+
+const FlipCard: React.FC<{ q: string; a: string; index: number; language: 'km' | 'en' }> = ({
+  q,
+  a,
+  index,
+  language,
+}) => {
   const [flipped, setFlipped] = useState(false);
   return (
     <button
       type="button"
-      onClick={() => setFlipped((f) => !f)}
-      className="relative w-full h-44 text-left"
-      style={{ perspective: '1000px' }}
-      aria-label={q}
+      onClick={() => {
+        playSanctuaryChime('tick');
+        setFlipped((f) => !f);
+      }}
+      className={`flip-card ${flipped ? 'flipped' : ''}`}
+      aria-pressed={flipped}
+      aria-label={toPlainText(`Q${index + 1}: ${q}`)}
     >
-      <div
-        className="absolute inset-0 transition-transform duration-500"
-        style={{
-          transformStyle: 'preserve-3d',
-          transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-        }}
-      >
-        {/* Front */}
-        <div
-          className="game-tile sheen absolute inset-0 p-5 flex flex-col justify-between"
-          style={{ backfaceVisibility: 'hidden' }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <Mic className="w-5 h-5 theme-accent-text shrink-0" />
-            <span className="text-[10px] font-mono theme-text-muted">Q{index + 1}</span>
+      <div className="flip-inner">
+        <div className="flip-face front glass">
+          <div className="row between">
+            <span className="eyebrow">
+              <Mic className="w-3 h-3" />
+              <span>Q{index + 1}</span>
+            </span>
           </div>
-          <p className="text-sm font-semibold leading-relaxed"><MathText text={q} /></p>
-          <span className="text-[11px] theme-text-muted">
-            {flipped ? '' : 'Tap to reveal · ចុចដើម្បីមើលចម្លើយ'}
+          <strong className="font-khmer-heading text-base leading-snug mt-2">
+            <MathText text={q} />
+          </strong>
+          <span className="tiny muted mt-auto">
+            {language === 'km' ? 'ចុចដើម្បីមើលចម្លើយគំរូ →' : 'Tap to reveal model answer →'}
           </span>
         </div>
-        {/* Back */}
-        <div
-          className="absolute inset-0 p-5 flex flex-col justify-between rounded-[1.9rem] border border-[var(--border-cozy)] theme-accent-soft"
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-        >
-          <CheckCircle2 className="w-5 h-5 theme-accent-text shrink-0" />
-          <p className="text-xs leading-relaxed"><MathText text={a} /></p>
-          <span className="text-[11px] theme-text-muted">Tap to flip back</span>
+        <div className="flip-face back glass">
+          <span className="eyebrow">
+            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+            <span>{language === 'km' ? 'គន្លឹះឆ្លើយ' : 'Model Answer'}</span>
+          </span>
+          <p className="small leading-relaxed mt-2">
+            <MathText text={a} />
+          </p>
+          <span className="tiny muted mt-auto">
+            {language === 'km' ? '← ចុចដើម្បីត្រឡប់' : '← Tap to flip back'}
+          </span>
         </div>
       </div>
     </button>
@@ -337,6 +368,8 @@ export const ScholarshipPortalView: React.FC = () => {
   const [page, setPage] = useState<ScholarshipPage>('overview');
   const [regionFilter, setRegionFilter] = useState<'all' | 'asia' | 'europe' | 'global'>('all');
   const [fundedOnly, setFundedOnly] = useState(false);
+  const [expandedProgramId, setExpandedProgramId] = useState<string | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
 
   const pages: Array<{ id: ScholarshipPage; labelKm: string; labelEn: string; icon: React.ElementType }> = [
     { id: 'overview', labelKm: 'ទិដ្ឋភាពទូទៅ', labelEn: 'Overview', icon: Compass },
@@ -352,84 +385,125 @@ export const ScholarshipPortalView: React.FC = () => {
     return true;
   });
 
+  const onRoadmapScroll = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const p = max > 0 ? Math.min(1, el.scrollLeft / max) : 1;
+    el.style.setProperty('--p', `${Math.max(6, p * 100)}%`);
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6">
-      {/* Portal Header with DEMO banner */}
-      <Reveal className="game-panel overflow-hidden">
-        <div className="relative h-44 sm:h-56 w-full">
-          <img
-            src={scholarshipHeroImg}
-            alt="Scholarship Sanctuary"
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--ledger-header-bg)] via-black/40 to-black/50" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-45 mix-blend-soft-light"
-            style={{ background: 'linear-gradient(120deg, var(--aurora-1), transparent 55%, var(--aurora-3))' }}
-          />
-
-          <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-3">
-            <span className="demo-chip text-[10px] font-bold px-3 py-1.5 rounded-full tracking-wider shadow-lg">
-              ✦ DEMO PREVIEW · គំរូសាកល្បង
-            </span>
-            <span className="flex items-center gap-1.5 text-xs text-white/90 font-mono bg-black/35 backdrop-blur-md px-3 py-1.5 rounded-full">
-              <Calendar className="w-3.5 h-3.5" />
-              Full Launch · Jan 2027
-            </span>
-          </div>
-
-          <div className="absolute bottom-4 left-6 right-6">
-            <h1 className="text-2xl sm:text-3xl font-khmer-heading font-bold text-white drop-shadow-lg leading-tight">
-              <span className="aurora-text">{t.scholarshipTitle}</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-2xl drop-shadow">
-              {t.scholarshipSubtitle}
-            </p>
-          </div>
+    <div className="page-enter">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <Award className="w-3.5 h-3.5" />
+            <span>{t.scholarshipTitle}</span>
+            <span className="chip coral ml-1">DEMO PREVIEW</span>
+          </span>
+          <h1 className="font-khmer-heading mt-2">{t.scholarshipTitle}</h1>
+          <p className="mt-1">{t.scholarshipSubtitle}</p>
         </div>
 
-        {/* Portal Sub-Navigation */}
-        <div className="p-2 flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border-cozy)]">
+        <div className="tabstrip" role="tablist" aria-label="Scholarship sections">
           {pages.map((p) => {
             const Icon = p.icon;
             const isActive = page === p.id;
             return (
               <button
                 key={p.id}
-                onClick={() => setPage(p.id)}
-                className={`relative px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 ${
-                  isActive
-                    ? 'theme-accent-bg text-white font-semibold shadow-md -translate-y-0.5'
-                    : 'theme-text-muted hover:bg-[var(--bg-muted)] hover:-translate-y-0.5'
-                }`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setPage(p.id);
+                }}
+                className={`chip ${isActive ? 'active' : ''}`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? '' : 'theme-accent-text'}`} />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{language === 'km' ? p.labelKm : p.labelEn}</span>
               </button>
             );
           })}
         </div>
-      </Reveal>
+      </div>
 
       {/* ───────────────── OVERVIEW PAGE ───────────────── */}
       {page === 'overview' && (
-        <div key="overview" className="game-pop-in space-y-6">
-          {/* Quick Stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div key="overview" className="col gap-3">
+          <section className="sch-hero glass relative">
+            <img
+              src={scholarshipHeroImg}
+              alt="Scholarship Sanctuary"
+              className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+            />
+            <span className="horizon" aria-hidden="true" />
+            <div className="row between wrap">
+              <span className="eyebrow">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{language === 'km' ? 'គំរូសាកល្បង' : 'Demo Preview'}</span>
+              </span>
+              <span className="chip">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Full Launch · Jan 2027</span>
+              </span>
+            </div>
+
+            <div>
+              <h2 className="section-title font-khmer-heading">
+                {language === 'km'
+                  ? 'ផ្លូវទៅកាន់អាហារូបករណ៍អន្តរជាតិក្រោយបាក់ឌុប'
+                  : 'Your Post-BacII Global Scholarship Gateway'}
+              </h2>
+              <p className="small muted mt-1 max-w-2xl">{t.scholarshipNotice}</p>
+            </div>
+
+            <div className="row between wrap gap-2">
+              <div className="meta-row">
+                <span className="chip">
+                  <MathText text="$8+$ programs" />
+                </span>
+                <span className="chip">
+                  <MathText text="$120+$ countries" />
+                </span>
+                <span className="chip">
+                  {language === 'km' ? 'បញ្ជីរង់ចាំឥតគិតថ្លៃ' : 'Free waitlist'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsScholarshipModalOpen(true)}
+                className="btn btn-accent"
+              >
+                <Bell className="w-4 h-4" />
+                <span>{t.notifyMe}</span>
+                <span className="btn-orb">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <div className="kpi-row four">
             {[
-              { icon: Globe2, value: '120+', labelKm: 'ប្រទេសគោលដៅ', labelEn: 'Destination Countries' },
-              { icon: Award, value: '350+', labelKm: 'កម្មវិធីអាហារូបករណ៍', labelEn: 'Scholarship Programs' },
-              { icon: Star, value: '$2.4M', labelKm: 'ថវិកាគំរូសរុប', labelEn: 'Mock Funding Pool' },
-              { icon: GraduationCap, value: '92%', labelKm: 'អ្នកទទួលបាននិទ្ទេស A/B', labelEn: 'Grade A/B Scholars' },
+              { icon: Globe2, value: '$120+$', labelKm: 'ប្រទេសគោលដៅ', labelEn: 'Destination Countries' },
+              { icon: Award, value: '$350+$', labelKm: 'កម្មវិធីអាហារូបករណ៍', labelEn: 'Scholarship Programs' },
+              { icon: Star, value: '$\\$2.4\\text{M}$', labelKm: 'ថវិកាគំរូសរុប', labelEn: 'Mock Funding Pool' },
+              { icon: GraduationCap, value: '$92\\%$', labelKm: 'អ្នកទទួលបាននិទ្ទេស A/B', labelEn: 'Grade A/B Scholars' },
             ].map((stat, i) => {
               const Icon = stat.icon;
               return (
-                <Reveal key={i} delayMs={i * 70}>
-                  <div className="tilt-card game-tile p-4 sm:p-5 text-center space-y-1 h-full">
-                    <Icon className="w-5 h-5 theme-accent-text mx-auto" />
-                    <div className="text-2xl font-mono font-bold aurora-text">{stat.value}</div>
-                    <div className="text-[11px] theme-text-muted">
+                <Reveal key={i} delayMs={i * 60}>
+                  <div className="kpi h-full">
+                    <span className="icon-circle">
+                      <Icon className="w-4 h-4 text-[var(--accent-text)]" />
+                    </span>
+                    <div className="kpi-val grad-text">
+                      <MathText text={stat.value} />
+                    </div>
+                    <div className="kpi-label">
                       <MathText text={language === 'km' ? stat.labelKm : stat.labelEn} />
                     </div>
                   </div>
@@ -438,206 +512,198 @@ export const ScholarshipPortalView: React.FC = () => {
             })}
           </div>
 
-          {/* Value props */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="banner-row">
             {[
               {
+                tab: 'programs' as ScholarshipPage,
+                icon: Globe2,
+                titleKm: 'កម្មវិធីអាហារូបករណ៍',
+                titleEn: 'Explore Programs',
+                descKm: 'MEXT, GKS, CSC, Chevening, Fulbright និងកម្មវិធីសំខាន់ៗ។',
+                descEn: 'MEXT, GKS, CSC, Chevening, Fulbright and regional grants.',
+              },
+              {
+                tab: 'roadmap' as ScholarshipPage,
                 icon: Compass,
                 titleKm: 'ផែនទីអាហារូបករណ៍',
                 titleEn: 'Scholarship Roadmap',
-                descKm: 'តាមដាឆដងផ្លូវពីថ្នាក់ទី១២ រហូតដល់ថ្ងៃចេញដំណើរ ជំហានម្តងមួយៗ។',
-                descEn: 'Follow a step-by-step path from Grade 12 all the way to departure day.',
+                descKm: 'តាមដានដងផ្លូវពីថ្នាក់ទី១២ រហូតដល់ថ្ងៃចេញដំណើរ។',
+                descEn: 'Six clear phases from Grade 12 through departure day.',
               },
               {
-                icon: FileText,
-                titleKm: 'ឯកសារ & SOP',
-                titleEn: 'Documents & SOP Studio',
-                descKm: 'គំរូ CV, Recommendation Letter និង Statement of Purpose រួចរាល់ប្រើ។',
-                descEn: 'Ready-to-use CV, recommendation letter & Statement of Purpose templates.',
-              },
-              {
+                tab: 'prep' as ScholarshipPage,
                 icon: Mic,
-                titleKm: 'ហាត់បទសម្ភាសន៍',
-                titleEn: 'Interview Practice',
-                descKm: 'កាតសំណួរ-ចម្លើយបត់បែន និងគន្លឹះឆ្លើយឱ្យជាប់គណៈកម្មការ។',
-                descEn: 'Flip-card Q&A decks and tips to impress the selection committee.',
+                titleKm: 'ឯកសារ & បទសម្ភាសន៍',
+                titleEn: 'Prep & Interview Studio',
+                descKm: 'គោលដៅភាសា SOP Cheat-Sheet និងកាតហាត់សម្ភាសន៍។',
+                descEn: 'Language targets, SOP studio & interactive interview cards.',
               },
             ].map((prop, i) => {
               const Icon = prop.icon;
               return (
-                <Reveal key={i} delayMs={i * 80}>
-                  <div className="tilt-card game-tile sheen p-6 space-y-3 h-full">
-                    <div className="w-11 h-11 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-khmer-heading font-bold">
-                      <MathText text={language === 'km' ? prop.titleKm : prop.titleEn} />
-                    </h3>
-                    <p className="text-xs theme-text-muted leading-relaxed">
-                      <MathText text={language === 'km' ? prop.descKm : prop.descEn} />
-                    </p>
-                  </div>
+                <Reveal key={prop.tab} delayMs={i * 70}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSanctuaryChime('tab');
+                      setPage(prop.tab);
+                    }}
+                    className="banner glass h-full"
+                  >
+                    <span className="icon-circle">
+                      <Icon className="w-4 h-4 text-[var(--accent-text)]" />
+                    </span>
+                    <span className="grow">
+                      <h3 className="font-khmer-heading">{language === 'km' ? prop.titleKm : prop.titleEn}</h3>
+                      <p className="muted mt-0.5">{language === 'km' ? prop.descKm : prop.descEn}</p>
+                    </span>
+                  </button>
                 </Reveal>
               );
             })}
           </div>
 
-          {/* Featured programs strip */}
-          <Reveal className="game-panel p-6 sm:p-8 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg sm:text-xl font-khmer-heading font-bold flex items-center gap-2">
-                <Sparkles className="w-5 h-5 theme-accent-text" />
-                {language === 'km' ? 'កម្មវិធីលេចធ្លោគំរូ' : 'Featured Demo Programs'}
-              </h2>
+          <section className="card">
+            <div className="card-head">
+              <div className="row gap-2">
+                <Sparkles className="w-4 h-4 text-[var(--accent-text)]" />
+                <h2 className="card-title font-khmer-heading">
+                  {language === 'km' ? 'កម្មវិធីលេចធ្លោគំរូ' : 'Featured Demo Programs'}
+                </h2>
+              </div>
               <button
+                type="button"
                 onClick={() => setPage('programs')}
-                className="magnetic text-xs font-semibold theme-accent-text flex items-center gap-1.5 hover:gap-2.5 transition-all"
+                className="btn btn-sm"
               >
-                {language === 'km' ? 'មើលទាំងអស់' : 'View all programs'}
-                <ArrowRight className="w-4 h-4" />
+                <span>{language === 'km' ? 'មើលទាំងអស់' : 'View all'}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {PROGRAMS.slice(0, 4).map((p, i) => (
-                <div
-                  key={p.id}
-                  className="tilt-card game-tile p-4 space-y-2 hover:border-[var(--accent-primary)]"
-                  style={{ transitionDelay: `${i * 20}ms` }}
-                >
-                  <div className="flex items-center justify-between">
+              {PROGRAMS.slice(0, 4).map((p) => (
+                <div key={p.id} className="compass-item" style={{ marginBottom: 0 }}>
+                  <div className="row between">
                     <span className="text-2xl">{p.flag}</span>
-                    <span className="text-[10px] font-bold theme-accent-soft theme-accent-text px-2 py-0.5 rounded-full">
-                      {p.degree}
-                    </span>
+                    <span className="chip coral">{p.degree}</span>
                   </div>
-                  <div className="font-bold text-xs leading-snug">
+                  <div className="small font-bold font-khmer-heading leading-snug">
                     <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
                   </div>
-                  <div className="text-[11px] theme-text-muted">{p.country}</div>
+                  <div className="tiny muted">{p.country}</div>
                 </div>
               ))}
             </div>
-          </Reveal>
-
-          {/* Waitlist CTA */}
-          <Reveal className="game-panel aurora-border p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0 pulse-glow">
-                <Bell className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-khmer-heading font-bold text-lg">
-                  {language === 'km' ? 'ចង់ដឹងពេល Portal ពិតបើកដំណើរការ?' : 'Want to know when the real portal opens?'}
-                </h3>
-                <p className="text-xs theme-text-muted mt-0.5">
-                  {language === 'km'
-                    ? 'ចុះឈ្មោះទទួលដំណឹង — យើងនឹងជូនដំណឹងនៅខែមករា ឆ្នាំ២០២៧។'
-                    : 'Join the waitlist — we will notify you in January 2027.'}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setIsScholarshipModalOpen(true)}
-              className="magnetic sheen px-6 py-3 theme-accent-bg text-white text-sm font-semibold rounded-2xl flex items-center gap-2 shrink-0"
-            >
-              <Bell className="w-4 h-4" />
-              <span>{t.notifyMe}</span>
-            </button>
-          </Reveal>
+          </section>
         </div>
       )}
 
       {/* ───────────────── PROGRAMS PAGE ───────────────── */}
       {page === 'programs' && (
-        <div key="programs" className="game-pop-in space-y-5">
-          {/* Filter chips */}
-          <div className="flex flex-wrap items-center gap-2">
-            {([
-              { id: 'all', labelKm: 'ទាំងអស់', labelEn: 'All' },
-              { id: 'asia', labelKm: 'អាស៊ី', labelEn: 'Asia' },
-              { id: 'europe', labelKm: 'អឺរ៉ុប', labelEn: 'Europe' },
-              { id: 'global', labelKm: 'សកល', labelEn: 'Global' },
-            ] as const).map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setRegionFilter(f.id)}
-                className={`px-4 py-2 rounded-2xl text-xs font-semibold transition-all ${
-                  regionFilter === f.id
-                    ? 'theme-accent-bg text-white shadow-md -translate-y-0.5'
-                    : 'theme-muted border theme-text-muted hover:-translate-y-0.5'
-                }`}
-              >
-                {language === 'km' ? f.labelKm : f.labelEn}
-              </button>
-            ))}
-            <button
-              onClick={() => setFundedOnly((v) => !v)}
-              className={`px-4 py-2 rounded-2xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                fundedOnly
-                  ? 'theme-accent-bg text-white shadow-md -translate-y-0.5'
-                  : 'theme-muted border theme-text-muted hover:-translate-y-0.5'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {language === 'km' ? 'ទាំងស្រុង' : 'Fully Funded'}
-            </button>
-            <span className="text-[11px] theme-text-muted font-mono ml-auto">
-              {filteredPrograms.length} / {PROGRAMS.length} programs
-            </span>
+        <div key="programs" className="col gap-3">
+          <div className="card">
+            <div className="row between wrap gap-2">
+              <div className="row wrap gap-2">
+                {([
+                  { id: 'all', labelKm: 'ទាំងអស់', labelEn: 'All' },
+                  { id: 'asia', labelKm: 'អាស៊ី', labelEn: 'Asia' },
+                  { id: 'europe', labelKm: 'អឺរ៉ុប', labelEn: 'Europe' },
+                  { id: 'global', labelKm: 'សកល', labelEn: 'Global' },
+                ] as const).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setRegionFilter(f.id)}
+                    className={`chip ${regionFilter === f.id ? 'active' : ''}`}
+                  >
+                    {language === 'km' ? f.labelKm : f.labelEn}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setFundedOnly((v) => !v)}
+                  className={`chip ${fundedOnly ? 'active' : ''}`}
+                  aria-pressed={fundedOnly}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{language === 'km' ? 'ពេញលេញ (Full Ride)' : 'Fully Funded'}</span>
+                </button>
+              </div>
+              <span className="tiny mono muted">
+                <MathText text={`$${filteredPrograms.length} / ${PROGRAMS.length}$ programs`} />
+              </span>
+            </div>
           </div>
 
-          {/* Program cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {filteredPrograms.map((p, i) => (
-              <Reveal key={p.id} delayMs={(i % 2) * 80}>
-                <div className="tilt-card game-tile sheen p-6 space-y-4 h-full flex flex-col">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-3xl">{p.flag}</span>
-                      <div>
-                        <div className="text-[11px] font-semibold theme-accent-text">{p.country}</div>
-                        <h3 className="font-khmer-heading font-bold leading-tight">
-                          <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
-                        </h3>
-                      </div>
+          <div className="prog-grid">
+            {filteredPrograms.map((p, i) => {
+              const isExpanded = expandedProgramId === p.id;
+              return (
+                <Reveal key={p.id} delayMs={(i % 2) * 50} className="prog-card glass">
+                  <div className="row between">
+                    <span className="flag-strip" style={{ background: p.strip }} aria-hidden="true" />
+                    <div className="row gap-1.5">
+                      <span className="text-xl">{p.flag}</span>
+                      {p.fullyFunded && <span className="chip coral">FULL RIDE</span>}
                     </div>
-                    {p.fullyFunded && (
-                      <span className="text-[9px] font-bold text-white theme-accent-bg px-2 py-1 rounded-full whitespace-nowrap">
-                        FULL RIDE
-                      </span>
-                    )}
                   </div>
 
-                  <p className="text-xs theme-text-muted leading-relaxed">
+                  <div>
+                    <div className="tiny font-semibold text-[var(--accent-text)]">{p.country}</div>
+                    <h3 className="font-khmer-heading text-base font-bold mt-0.5">
+                      <MathText text={language === 'km' ? p.nameKm : p.nameEn} />
+                    </h3>
+                  </div>
+
+                  <p className="small muted leading-relaxed">
                     <MathText text={language === 'km' ? p.descKm : p.descEn} />
                   </p>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="row wrap gap-1.5">
                     {p.coverage.map((c) => (
-                      <span key={c} className="text-[10px] px-2 py-0.5 rounded-lg theme-muted border">
+                      <span key={c} className="chip">
                         <MathText text={c} />
                       </span>
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] theme-text-muted pt-2 border-t border-[var(--border-cozy)] mt-auto">
-                    <span className="flex items-center gap-1">
-                      <GraduationCap className="w-3.5 h-3.5 theme-accent-text" />
-                      {p.degree}
+                  <div className="row between wrap pt-2 border-t border-[var(--hairline)] mt-auto">
+                    <span className="tiny muted row gap-1">
+                      <GraduationCap className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                      <span>{p.degree}</span>
                     </span>
-                    <span className="flex items-center gap-1 font-mono">
-                      <Calendar className="w-3.5 h-3.5 theme-accent-text" />
-                      {p.deadline}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedProgramId(isExpanded ? null : p.id)}
+                      className="btn btn-sm"
+                      aria-expanded={isExpanded}
+                    >
+                      <span>{isExpanded ? (language === 'km' ? 'បិទ' : 'Less') : (language === 'km' ? 'កាលវិភាគ' : 'Timeline')}</span>
+                      {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
-                </div>
-              </Reveal>
-            ))}
+
+                  {isExpanded && (
+                    <div className="prog-detail">
+                      <div className="timeline-row">
+                        <Clock className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
+                        <span>
+                          {language === 'km' ? 'រយៈពេលដាក់ពាក្យ៖ ' : 'Application Window: '}
+                          <b>{p.deadline}</b>
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </Reveal>
+              );
+            })}
           </div>
 
           {filteredPrograms.length === 0 && (
-            <div className="game-panel p-10 text-center theme-text-muted text-sm">
-              {language === 'km' ? 'មិនមានកម្មវិធីតាមតម្រងនេះទេ។' : 'No programs match these filters.'}
+            <div className="card empty-state">
+              <p className="small muted">
+                {language === 'km' ? 'មិនមានកម្មវិធីតាមតម្រងនេះទេ។' : 'No programs match these filters.'}
+              </p>
             </div>
           )}
         </div>
@@ -645,217 +711,229 @@ export const ScholarshipPortalView: React.FC = () => {
 
       {/* ───────────────── ROADMAP PAGE ───────────────── */}
       {page === 'roadmap' && (
-        <div key="roadmap" className="game-pop-in space-y-6">
-          <Reveal className="game-panel p-6 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0">
-              <Compass className="w-6 h-6" />
+        <div key="roadmap" className="col gap-3">
+          <section className="card">
+            <div className="card-head wrap">
+              <div className="row gap-2">
+                <span className="icon-circle">
+                  <Compass className="w-4 h-4 text-[var(--accent-text)]" />
+                </span>
+                <div>
+                  <h2 className="card-title font-khmer-heading">
+                    {language === 'km' ? 'ផែនការផ្លូវអាហារូបករណ៍ ២០២៦–២០២៨' : 'Scholarship Roadmap 2026–2028'}
+                  </h2>
+                  <p className="tiny muted">
+                    {language === 'km'
+                      ? 'រមូរទៅឆ្វេង-ស្ដាំដើម្បីមើលជំហានទាំង ៦'
+                      : 'Scroll horizontally to trace all 6 milestones'}
+                  </p>
+                </div>
+              </div>
             </div>
-            <div>
-              <h2 className="font-khmer-heading font-bold text-lg">
-                {language === 'km' ? 'ផែនការផ្លូវអាហារូបករណ៍ ២០២៦–២០២៨' : 'Scholarship Roadmap 2026–2028'}
-              </h2>
-              <p className="text-xs theme-text-muted mt-0.5">
-                {language === 'km'
-                  ? 'ផែនការគំរូសម្រាប់សិស្សថ្នាក់ទី១២ — អ្នកអាចប្ដូរតាមតម្រូវការផ្ទាល់ខ្លួន។'
-                  : 'A demo plan for Grade 12 scholars — adapt it to your own timeline.'}
-              </p>
-            </div>
-          </Reveal>
 
-          <div className="relative pl-6 sm:pl-8">
-            {/* Timeline glow spine */}
             <div
-              aria-hidden="true"
-              className="absolute left-1.5 sm:left-2.5 top-2 bottom-2 w-1 rounded-full"
-              style={{
-                background:
-                  'linear-gradient(180deg, var(--aurora-1), var(--aurora-2), var(--aurora-3))',
-                opacity: 0.5,
-              }}
-            />
-            <div className="space-y-5">
+              className="roadmap-scroller"
+              ref={scrollerRef}
+              onScroll={onRoadmapScroll}
+              style={{ ['--p' as string]: '12%' }}
+            >
+              <div className="roadmap-line" aria-hidden="true">
+                <i />
+              </div>
               {ROADMAP.map((step, i) => {
                 const Icon = step.icon;
                 return (
-                  <Reveal key={i} delayMs={i * 60}>
-                    <div className="relative">
-                      <div
-                        className="absolute -left-[1.35rem] sm:-left-[1.85rem] top-6 w-3.5 h-3.5 rounded-full border-2 border-[var(--bg-canvas)]"
-                        style={{ background: 'var(--accent-primary)', boxShadow: '0 0 12px var(--accent-primary)' }}
-                      />
-                      <div className="tilt-card game-tile sheen p-5 sm:p-6">
-                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                          <span className="text-[10px] font-mono font-bold theme-accent-soft theme-accent-text px-2.5 py-1 rounded-full">
-                            {language === 'km' ? step.phaseKm : step.phaseEn}
-                          </span>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center shrink-0">
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="font-khmer-heading font-bold">
-                              <MathText text={language === 'km' ? step.titleKm : step.titleEn} />
-                            </h3>
-                            <p className="text-xs theme-text-muted mt-1 leading-relaxed">
-                              <MathText text={language === 'km' ? step.descKm : step.descEn} />
-                            </p>
-                          </div>
-                        </div>
+                  <div key={i} className="milestone">
+                    <span className="node mono">{i + 1}</span>
+                    <div className="m-card glass">
+                      <div className="row between mb-2">
+                        <span className="chip coral">
+                          {language === 'km' ? step.phaseKm : step.phaseEn}
+                        </span>
+                        <Icon className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
                       </div>
+                      <h3 className="font-khmer-heading font-bold text-sm">
+                        <MathText text={language === 'km' ? step.titleKm : step.titleEn} />
+                      </h3>
+                      <p className="tiny muted mt-1.5 leading-relaxed">
+                        <MathText text={language === 'km' ? step.descKm : step.descEn} />
+                      </p>
                     </div>
-                  </Reveal>
+                  </div>
                 );
               })}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
       {/* ───────────────── PREP HUB PAGE ───────────────── */}
       {page === 'prep' && (
-        <div key="prep" className="game-pop-in space-y-6">
-          {/* Language prep cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {[
-              { lang: 'IELTS', target: '6.5+', flag: '🇬🇧', descKm: 'សម្រាប់ UK / AU / US', descEn: 'UK · AU · US programs' },
-              { lang: 'TOPIK', target: 'Level 3+', flag: '🇰🇷', descKm: 'សម្រាប់ GKS កូរ៉េ', descEn: 'Korea GKS track' },
-              { lang: 'HSK', target: 'Level 4+', flag: '🇨🇳', descKm: 'សម្រាប់ CSC ចិន', descEn: 'China CSC track' },
-              { lang: 'JLPT', target: 'N3+', flag: '🇯🇵', descKm: 'សម្រាប់ MEXT ជប៉ុន', descEn: 'Japan MEXT track' },
-            ].map((l, i) => (
-              <Reveal key={l.lang} delayMs={i * 60}>
-                <div className="tilt-card game-tile p-4 sm:p-5 space-y-1.5 h-full">
-                  <div className="flex items-center justify-between">
-                    <span className="text-2xl">{l.flag}</span>
-                    <span className="text-[10px] font-mono font-bold theme-accent-soft theme-accent-text px-2 py-0.5 rounded-full">
-                      {l.target}
-                    </span>
+        <div key="prep" className="col gap-3">
+          <div className="ring-gauges">
+            {LANGUAGE_TARGETS.map((l, i) => {
+              const r = 46;
+              const circ = 2 * Math.PI * r;
+              return (
+                <Reveal key={l.lang} delayMs={i * 50} className="gauge glass">
+                  <div className="ring-wrap">
+                    <svg className="ring-svg" viewBox="0 0 100 100">
+                      <circle className="ring-track" cx="50" cy="50" r={r} />
+                      <circle
+                        className="ring-fill"
+                        cx="50"
+                        cy="50"
+                        r={r}
+                        strokeDasharray={circ}
+                        strokeDashoffset={circ * (1 - l.ratio)}
+                      />
+                    </svg>
+                    <div className="gauge-val">
+                      <b>
+                        <MathText text={l.target} />
+                      </b>
+                      <span>{l.lang}</span>
+                    </div>
                   </div>
-                  <div className="font-khmer-heading font-bold text-lg">{l.lang}</div>
-                  <div className="text-[11px] theme-text-muted">
+                  <div className="row gap-1 small semibold">
+                    <span>{l.flag}</span>
+                    <span>{l.lang}</span>
+                  </div>
+                  <span className="tiny muted">
                     <MathText text={language === 'km' ? l.descKm : l.descEn} />
-                  </div>
-                </div>
-              </Reveal>
-            ))}
+                  </span>
+                </Reveal>
+              );
+            })}
           </div>
 
-          {/* SOP Tips */}
-          <Reveal className="game-panel p-6 sm:p-8 space-y-4">
-            <h2 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-              <FileText className="w-5 h-5 theme-accent-text" />
-              {language === 'km' ? 'គន្លឹះសរសេរ Statement of Purpose' : 'Statement of Purpose Cheat-Sheet'}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <section className="card">
+            <div className="card-head">
+              <div className="row gap-2">
+                <FileText className="w-4 h-4 text-[var(--accent-text)]" />
+                <h2 className="card-title font-khmer-heading">
+                  {language === 'km' ? 'គន្លឹះសរសេរ Statement of Purpose' : 'Statement of Purpose Cheat-Sheet'}
+                </h2>
+              </div>
+            </div>
+            <div className="stepper">
               {[
                 {
-                  tipKm: 'ចាប់ផ្តើមដោយរឿងរ៉ាវពិត — មួយពេលវេលាដែលបំផុសគំនិតអ្នក។',
-                  tipEn: 'Open with a true story — one moment that sparked your ambition.',
+                  titleKm: 'ចាប់ផ្តើមដោយរឿងរ៉ាវពិត',
+                  titleEn: 'Open with a true story',
+                  descKm: 'មួយពេលវេលាដែលបំផុសគំនិតអ្នកឱ្យជ្រើសរើសផ្លូវសិក្សានេះ។',
+                  descEn: 'One authentic moment that sparked your academic ambition.',
                 },
                 {
-                  tipKm: 'ភ្ជាប់មុខវិជ្ជាដែលរៀនថ្ងៃនេះ ទៅនឹងអាជីពថ្ងៃស្អែក។',
-                  tipEn: 'Connect what you study today with the career you want tomorrow.',
+                  titleKm: 'ភ្ជាប់បច្ចុប្បន្នទៅអនាគត',
+                  titleEn: 'Bridge present study to future work',
+                  descKm: 'ភ្ជាប់មុខវិជ្ជាដែលរៀនថ្ងៃនេះ ទៅនឹងអាជីពថ្ងៃស្អែក។',
+                  descEn: 'Connect what you study today with the career you want tomorrow.',
                 },
                 {
-                  tipKm: 'រៀបរាប់ហេតុផលជាក់លាក់ថាហេតុអ្វីជ្រើសរើសប្រទេស និងសាកលវិទ្យាល័យនេះ។',
-                  tipEn: 'Be specific about why this country and university, not generic praise.',
+                  titleKm: 'ហេតុផលជាក់លាក់សម្រាប់ប្រទេស & សាលា',
+                  titleEn: 'Be specific on country & university',
+                  descKm: 'រៀបរាប់ហេតុផលជាក់លាក់ថាហេតុអ្វីជ្រើសរើសប្រទេស និងសាកលវិទ្យាល័យនេះ។',
+                  descEn: 'Explain precisely why this country and university fit your plan.',
                 },
                 {
-                  tipKm: 'បញ្ចប់ដោយផែនការវិលត្រឡប់មកបម្រើសហគមន៍វិញ។',
-                  tipEn: 'End with how you plan to give back to your community.',
+                  titleKm: 'ផែនការវិលត្រឡប់មកបម្រើសហគមន៍',
+                  titleEn: 'Impact & giving back',
+                  descKm: 'បញ្ចប់ដោយផែនការវិលត្រឡប់មកបម្រើសហគមន៍វិញ។',
+                  descEn: 'End with how you plan to contribute back to Cambodia.',
                 },
-              ].map((s, i) => (
-                <div key={i} className="bubble-callout p-4 flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 theme-accent-text shrink-0 mt-0.5" />
-                  <p className="text-xs leading-relaxed"><MathText text={language === 'km' ? s.tipKm : s.tipEn} /></p>
+              ].map((s, idx) => (
+                <div key={idx} className="step-row">
+                  <span className="step-dot mono">{idx + 1}</span>
+                  <div>
+                    <strong className="small font-khmer-heading">
+                      {language === 'km' ? s.titleKm : s.titleEn}
+                    </strong>
+                    <p className="small muted mt-0.5">
+                      <MathText text={language === 'km' ? s.descKm : s.descEn} />
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
-          </Reveal>
+          </section>
 
-          {/* Interview flip cards */}
-          <div className="space-y-4">
-            <h2 className="font-khmer-heading font-bold text-lg flex items-center gap-2">
-              <Mic className="w-5 h-5 theme-accent-text" />
-              {language === 'km' ? 'កាតហាត់បទសម្ភាសន៍ (ចុចដើម្បីបត់)' : 'Interview Practice Cards (tap to flip)'}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <section>
+            <div className="section-head">
+              <h2 className="font-khmer-heading row gap-2">
+                <Mic className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{language === 'km' ? 'កាតហាត់បទសម្ភាសន៍ (ចុចដើម្បីបត់)' : 'Interview Practice Cards (tap to flip)'}</span>
+              </h2>
+            </div>
+            <div className="flip-grid">
               {INTERVIEW_QA.map((qa, i) => (
                 <FlipCard
                   key={i}
                   index={i}
+                  language={language}
                   q={language === 'km' ? qa.qKm : qa.qEn}
                   a={language === 'km' ? qa.aKm : qa.aEn}
                 />
               ))}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
       {/* ───────────────── TRACKER PAGE ───────────────── */}
       {page === 'tracker' && (
-        <div key="tracker" className="game-pop-in space-y-5">
-          <Reveal className="game-panel p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl theme-accent-soft theme-accent-text flex items-center justify-center">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-khmer-heading font-bold">
-                  {language === 'km' ? 'តាមដានពាក្យសុំអាហារូបករណ៍ (គំរូ)' : 'Application Tracker (Mockup)'}
-                </h2>
-                <p className="text-xs theme-text-muted mt-0.5">
-                  {language === 'km'
-                    ? 'ឧទាហរណ៍ទិន្នន័យសម្រាប់បង្ហាញមុខងារ — មិនទាន់ភ្ជាប់ទិន្នន័យពិតនៅឡើយទេ។'
-                    : 'Sample data demonstrating the feature — not connected to real applications yet.'}
-                </p>
-              </div>
+        <div key="tracker" className="col gap-3">
+          <div className="dim-message row between wrap gap-2">
+            <div className="row gap-2">
+              <Info className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+              <span>
+                {language === 'km'
+                  ? 'ឧទាហរណ៍ទិន្នន័យសម្រាប់បង្ហាញមុខងារ — មុខងារពេញលេញនឹងដាក់ឱ្យប្រើនៅមករា ២០២៧។'
+                  : 'Sample data demonstrating the feature — full live application tracking arrives January 2027.'}
+              </span>
             </div>
             <button
+              type="button"
               onClick={() => setIsScholarshipModalOpen(true)}
-              className="magnetic px-4 py-2.5 theme-muted border rounded-2xl text-xs font-semibold flex items-center gap-1.5 hover:-translate-y-0.5 transition-transform"
+              className="btn btn-sm btn-primary"
             >
-              <Lock className="w-3.5 h-3.5 theme-accent-text" />
-              {language === 'km' ? 'មុខងារពេញលេញនៅ ២០២៧' : 'Full feature in 2027'}
+              <Lock className="w-3.5 h-3.5" />
+              <span>{language === 'km' ? 'ចុះឈ្មោះរង់ចាំ' : 'Join Waitlist'}</span>
             </button>
-          </Reveal>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {TRACKER_COLUMNS.map((col, ci) => (
-              <Reveal key={col.id} delayMs={ci * 60} className="space-y-3">
-                <div className="flex items-center gap-2 px-1">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: col.color }} />
-                  <span className="text-xs font-bold">
-                    {language === 'km' ? col.labelKm : col.labelEn}
+          <div className="kanban">
+            {TRACKER_COLUMNS.map((col) => (
+              <div key={col.id} className="kanban-col">
+                <h4>
+                  <span className="row gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: col.color }} />
+                    <span>{language === 'km' ? col.labelKm : col.labelEn}</span>
                   </span>
-                  <span className="text-[10px] font-mono theme-text-muted ml-auto">
-                    {col.cards.length}
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {col.cards.map((card) => (
-                    <div
-                      key={card.program}
-                      className="game-tile p-4 space-y-2.5 hover:-translate-y-1 transition-transform cursor-default"
-                    >
-                      <div className="text-xs font-bold leading-snug">{card.program}</div>
-                      <div className="text-[11px] theme-text-muted"><MathText text={card.note} /></div>
-                      <div className="space-y-1">
-                        <div className="h-1.5 theme-muted rounded-full overflow-hidden">
-                          <div
-                            className="progress-shimmer h-full rounded-full"
-                            style={{ width: `${card.progress}%`, background: col.color }}
-                          />
-                        </div>
-                        <div className="text-[9px] font-mono theme-text-muted text-right">
-                          {card.progress}%
-                        </div>
+                  <span className="chip mono">{col.cards.length}</span>
+                </h4>
+                {col.cards.map((card) => (
+                  <div key={card.program} className="kcard col gap-2">
+                    <div className="font-bold font-khmer-heading">{card.program}</div>
+                    <div className="tiny muted">
+                      <MathText text={card.note} />
+                    </div>
+                    <div className="col gap-1">
+                      <div className="progress thin">
+                        <span
+                          style={{
+                            transform: `scaleX(${Math.max(0.05, card.progress / 100)})`,
+                            background: col.color,
+                          }}
+                        />
+                      </div>
+                      <div className="tiny mono muted text-right">
+                        <MathText text={`$${card.progress}\\%$`} />
                       </div>
                     </div>
-                  ))}
-                </div>
-              </Reveal>
+                  </div>
+                ))}
+              </div>
             ))}
           </div>
         </div>

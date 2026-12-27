@@ -1,0 +1,7 @@
+﻿Invoice #,Client,Project,Issue Date,Due Date,Status,Currency,Subtotal,Tax Rate (%),Tax Amount,Total,Notes,Line Items
+INV-2026-038,Mekong Roasters,Bag Packaging & Typography,2026-12-09,2026-12-16,paid,USD,1500.00,0.00,0.00,1500.00,Paid via wire transfer. Ref #MR-882.,Packaging system (3 SKUs) (1 x 1200.00); Print-ready dieline prep (4 x 75.00)
+INV-2026-039,Northlight Studio,Design System Audit,2026-12-04,2026-12-18,overdue,USD,1000.00,0.00,0.00,1000.00,Reminder sent Dec 19.,Component & token audit (8 x 95.00); Accessibility contrast report (1 x 240.00)
+INV-2026-043,Helios Audio,Logo Refresh & Guidelines,2026-12-12,2026-12-20,paid,USD,1200.00,0.00,0.00,1200.00,Paid on time.,Wordmark & symbol refinement (1 x 850.00); Brand mini-guide PDF (1 x 350.00)
+INV-2026-040,Sora Skincare,Landing Page Redesign,2026-12-14,2026-12-21,sent,USD,1950.00,0.00,0.00,1950.00,Net 7 upon Figma handoff.,Desktop & mobile Figma layouts (1 x 1650.00); Icon set (16 custom vectors) (1 x 300.00)
+INV-2026-041,Verve Architecture,Investor Pitch Deck,2026-12-16,2026-12-24,sent,USD,1500.00,0.00,0.00,1500.00,Milestone 2 — due before Friday.,24-slide deck visual direction (1 x 1100.00); Diagram illustrations (5 x 80.00)
+INV-2026-042,Bayside Bikes,Spring Lookbook Layout,2026-12-18,2026-12-25,draft,USD,950.00,0.00,0.00,950.00,Final proof review scheduled Tuesday.,Editorial layout (16 pages) (1 x 950.00)

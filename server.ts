@@ -531,6 +531,7 @@ app.post('/api/ai/lesson-video', async (req, res) => {
       partNumber = null,
       searchPrefix = 'auto',
       mode = 'video',
+      customQuery = '',
       forceRefresh,
       excludeVideoIds,
     } = req.body as {
@@ -542,6 +543,7 @@ app.post('/api/ai/lesson-video', async (req, res) => {
       partNumber?: number | null;
       searchPrefix?: 'auto' | 'bacii' | 'grade12';
       mode?: 'video' | 'playlist';
+      customQuery?: string;
       forceRefresh?: boolean;
       excludeVideoIds?: string[];
     };
@@ -558,8 +560,11 @@ app.post('/api/ai/lesson-video', async (req, res) => {
     const resolvedMode: 'video' | 'playlist' = mode === 'playlist' ? 'playlist' : 'video';
     const resolvedPrefix: 'auto' | 'bacii' | 'grade12' =
       searchPrefix === 'bacii' || searchPrefix === 'grade12' ? searchPrefix : 'auto';
+    const trimmedCustomQuery = typeof customQuery === 'string' ? customQuery.trim() : '';
 
-    const cacheKey = `${lessonId}:${subjectId || 'all'}:mode=${resolvedMode}:prefix=${resolvedPrefix}:part=${parsedPart ?? 'all'}`;
+    const cacheKey = trimmedCustomQuery
+      ? `${lessonId}:${subjectId || 'all'}:mode=${resolvedMode}:custom=${encodeURIComponent(trimmedCustomQuery)}`
+      : `${lessonId}:${subjectId || 'all'}:mode=${resolvedMode}:prefix=${resolvedPrefix}:part=${parsedPart ?? 'all'}`;
     if (!forceRefresh && lessonVideoCache.has(cacheKey)) {
       res.json(lessonVideoCache.get(cacheKey));
       return;
@@ -570,6 +575,9 @@ app.post('/api/ai/lesson-video', async (req, res) => {
     const lessonQueryName = cleanKm || cleanEn;
 
     const buildQueries = (part: number | null): string[] => {
+      if (trimmedCustomQuery) {
+        return [trimmedCustomQuery];
+      }
       if (part !== null) {
         if (resolvedPrefix === 'bacii') {
           return [
@@ -1192,16 +1200,18 @@ ${tTxt ? `Reference Data: ${tTxt}` : ''}`;
 - Scan ALL selected lessons and distribute the 5 exercises across the scanned formulas, Personal Formulas, and concepts with fresh randomized numerical/conceptual scenarios (Seed: ${randomSeed}).
 - Target difficulty split across the 5 exercises: 3–4 Hard (~70%), 1 Medium (~20%), 0–1 Easy (~10%).`;
     } else if (isMath) {
-      examFormatLabelKm = 'វិញ្ញាសាគណិតវិទ្យា៖ ៨ លំហាត់ (៣–៤ ដំណាក់កាលក្នុងមួយលំហាត់)';
-      examFormatLabelEn = 'Mathematics Format: 8 Exercises (3–4 Multi-Stage Questions Each)';
-      structureInstruction = `MANDATORY EXAM STRUCTURE FOR MATHEMATICS (125 pts total):
+      examFormatLabelKm = 'វិញ្ញាសាគណិតវិទ្យា៖ ៨ លំហាត់ (ងាយ ≥២ ដំណាក់កាល · មធ្យម/ពិបាក ៣–៥ ដំណាក់កាល)';
+      examFormatLabelEn = 'Mathematics Format: 8 Exercises (Easy 2+ stages · Medium/Hard 3–5 stages)';
+      structureInstruction = `MANDATORY EXAM STRUCTURE FOR MATHEMATICS (EXACTLY 8 EXERCISES, 125 pts total):
 - part1DoubleStage: MUST BE AN EMPTY ARRAY [].
-- part2MultiStage: MUST CONTAIN EXACTLY 8 EXERCISES (numbered 1 to 8, summing to EXACTLY 125 points, e.g. 15, 15, 15, 15, 15, 15, 15, 20).
-- EVERY exercise in part2MultiStage MUST have between 3 AND 4 interconnected multi-stage sub-questions in "stages" (3 <= stages.length <= 4).
+- part2MultiStage: MUST CONTAIN EXACTLY 8 EXERCISES (numbered 1 to 8, points summing to EXACTLY 125, e.g., 10, 15, 15, 15, 15, 15, 20, 20):
+  1. Exercise 1 (Easy, 10 pts): MUST contain AT LEAST 2 sub-question stages (2 <= stages.length <= 3).
+  2. Exercises 2, 3, 4 (Medium, 15 pts each): EACH MUST contain 3 to 5 interconnected sub-question stages (3 <= stages.length <= 5).
+  3. Exercises 5, 6 (Hard, 15 pts each): EACH MUST contain 3 to 5 interconnected sub-question stages (3 <= stages.length <= 5).
+  4. Exercises 7, 8 (Hard, 20 pts each): EACH MUST contain 3 to 5 interconnected sub-question stages (3 <= stages.length <= 5), with later stages building on earlier results!
 ${graphRequirementNote}
-- Scan ALL selected Math lessons (including student Personal Formulas) and randomize numbers, polynomials, vectors, or probabilities so every generation is brand new (Seed: ${randomSeed}). Keep stems and solution steps crisp so all 8 exercises generate cleanly without truncation.
-- MATH LIMITS STRICT RULE: NEVER output limits whose value is $e$ or $e^{ax}$ (forbid $(1+1/x)^x \\to e$). Only use MoEYS limits equal to $1$, $0$, or finite values!
-- Target difficulty split across the 8 exercises: 5–6 Hard (~70%), 2 Medium (~20%), 0–1 Easy (~10%).`;
+- Scan ALL selected Math lessons (including student Personal Formulas) and randomize numbers, polynomials, vectors, or probabilities so every generation is brand new (Seed: ${randomSeed}). Keep prompts and solution steps crisp so all 8 exercises generate completely without truncation.
+- MATH LIMITS STRICT RULE: NEVER output limits whose value is $e$ or $e^{ax}$ (forbid $(1+1/x)^x \\to e$). Only use MoEYS limits equal to $1$, $0$, or finite values!`;
     } else if (isKhmer) {
       const typeLabelKm = essayMode === 'discussion' ? 'ប្រធានតែងសេចក្ដីបែបពិភាក្សា' : 'ប្រធានតែងសេចក្ដីបែបពន្យល់';
       const typeLabelEn = essayMode === 'discussion' ? 'Discussion Essay (ពិភាក្សា)' : 'Explanatory Essay (ពន្យល់)';
@@ -1350,7 +1360,7 @@ ${graphRequirementNote}
     const response = await generateContentResilient(ai, {
       primaryModel: LITE_MODEL,
       thinkingLevel: ThinkingLevel.MINIMAL,
-      timeoutMs: 45000,
+      timeoutMs: isMath ? 65000 : 45000,
       contents: `Generate an authentic Cambodian BACII (MoEYS) Written Examination Paper (printed A4 format, NO MCQ A/B/C/D options) by scanning ALL formulas and concepts found in the selected lessons below.
 Subject: ${resolvedSubjectEn} (${resolvedSubjectKm})
 Duration: ${durationMinutes || 90} minutes · Total Score: ${totalPoints} pts
@@ -1366,7 +1376,7 @@ UNIVERSAL RULES:
 - Keep prompts and solution steps crisp, accurate, and fast to read so the complete exam generates rapidly without truncation.`,
       config: {
         systemInstruction:
-          'You are an official Cambodian Ministry of Education (MoEYS) BACII exam committee writer. Scan all provided lesson formulas and Personal Formulas rapidly and accurately, strictly follow the exact exercise/stage counts required for the subject, verify every calculation with exact a/b fractions or >=2 decimal places (X.nm), wrap all formulas in KaTeX $...$, include valid graphSpec on 1-2 graph questions when requested, and never output limits evaluating to e.',
+          'You are an official Cambodian Ministry of Education (MoEYS) BACII exam committee writer. Scan all provided lesson formulas and Personal Formulas rapidly and accurately, strictly follow the exact exercise/stage counts required for the subject (for Math: ALWAYS output exactly 8 exercises, with >=2 stages on Easy and 3-5 stages on Medium/Hard), verify every calculation with exact a/b fractions or >=2 decimal places (X.nm), wrap all formulas in KaTeX $...$, include valid graphSpec on 1-2 graph questions when requested, and never output limits evaluating to e.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -1378,7 +1388,54 @@ UNIVERSAL RULES:
 
     const parsed = parseJsonSafe(response.text, 'Empty response from exam generator.');
     const rawP1 = Array.isArray(parsed.part1DoubleStage) ? parsed.part1DoubleStage : [];
-    const rawP2 = Array.isArray(parsed.part2MultiStage) ? parsed.part2MultiStage : [];
+    let rawP2 = Array.isArray(parsed.part2MultiStage) ? parsed.part2MultiStage : [];
+
+    // Enforce Math strict 8-exercise + stage-count rules (Easy >= 2, Medium/Hard 3-5)
+    if (isMath) {
+      const needsMathRepair =
+        rawP2.length !== 8 ||
+        rawP2.some((ex: any) => {
+          const count = Array.isArray(ex?.stages) ? ex.stages.length : 0;
+          return ex?.difficulty === 'Easy' ? count < 2 : count < 3;
+        });
+
+      if (needsMathRepair) {
+        try {
+          const repairResp = await generateContentResilient(ai, {
+            primaryModel: LITE_MODEL,
+            thinkingLevel: ThinkingLevel.LOW,
+            timeoutMs: 55000,
+            contents: `Fix and complete this Mathematics BACII exam paper so it STRICTLY satisfies ALL rules:
+1. part2MultiStage MUST have EXACTLY 8 exercises (numbers 1..8, total 125 pts: e.g. 10, 15, 15, 15, 15, 15, 20, 20).
+2. Any exercise with difficulty "Easy" MUST have AT LEAST 2 interconnected stages (2 <= stages.length <= 3).
+3. Every exercise with difficulty "Medium" or "Hard" MUST have 3 to 5 interconnected stages (3 <= stages.length <= 5).
+4. Ground all exercises in the selected syllabus below and keep KaTeX $...$ formatting.
+
+Selected Syllabus Summary:
+${syllabusContext.slice(0, 6000)}
+
+Draft Exam to Repair/Complete:
+${JSON.stringify({ part2MultiStage: rawP2 }).slice(0, 14000)}`,
+            config: {
+              systemInstruction:
+                'Repair/complete the Math BACII paper so part2MultiStage has EXACTLY 8 exercises, Easy exercises have >=2 stages, and Medium/Hard exercises have 3-5 stages. Keep every math token inside KaTeX $...$.',
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: { part2MultiStage: part2Schema },
+                required: ['part2MultiStage'],
+              },
+            },
+          });
+          const repairedParsed = parseJsonSafe(repairResp.text, '');
+          if (Array.isArray(repairedParsed?.part2MultiStage) && repairedParsed.part2MultiStage.length >= rawP2.length) {
+            rawP2 = repairedParsed.part2MultiStage;
+          }
+        } catch (repairErr) {
+          console.warn('Math exam repair pass skipped:', repairErr instanceof Error ? repairErr.message : repairErr);
+        }
+      }
+    }
 
     const p1 = (isScience3 || isMath || isKhmer ? [] : rawP1.slice(0, 5)).map((q: any, idx: number) => ({
       ...q,
@@ -1422,7 +1479,7 @@ UNIVERSAL RULES:
         number: idx + 1,
         ...(cleanGraph ? { graphSpec: cleanGraph } : { graphSpec: undefined }),
         stages: Array.isArray(ex.stages)
-          ? (isMath ? ex.stages.slice(0, 4) : isScience3 ? ex.stages.slice(0, 5) : ex.stages.slice(0, 5))
+          ? (isMath ? ex.stages.slice(0, 5) : isScience3 ? ex.stages.slice(0, 5) : ex.stages.slice(0, 5))
           : [],
       };
     });

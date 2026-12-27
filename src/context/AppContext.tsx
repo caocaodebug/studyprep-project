@@ -54,8 +54,8 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
-export type MainPortal = 'dashboard' | 'bacii' | 'scholarship' | 'flashcards' | 'study-room';
-export type BaciiSubTab = 'schedule' | 'study' | 'helper' | 'exam' | 'progress';
+export type MainPortal = 'dashboard' | 'bacii' | 'scholarship' | 'study-room';
+export type BaciiSubTab = 'schedule' | 'study' | 'video' | 'helper' | 'exam' | 'progress';
 
 /** Maps legacy saved theme ids onto the four aurora-era themes. */
 export function normalizeTheme(value: unknown): CozyTheme {
@@ -665,7 +665,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const firebaseUserRef = useRef(firebaseUser);
   firebaseUserRef.current = firebaseUser;
 
-  const [currentPortal, setCurrentPortal] = useState<MainPortal>('bacii');
+  const [currentPortal, setCurrentPortal] = useState<MainPortal>('dashboard');
   const [baciiTab, setBaciiTab] = useState<BaciiSubTab>('study');
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId | null>('math');
   const [focusedLessonId, setFocusedLessonId] = useState<string | null>(null);
@@ -676,6 +676,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Sync theme, dark variant, font-size, and language onto <html>
   useEffect(() => {
     const root = document.documentElement;
+    const norm = normalizeTheme(user.theme);
     root.classList.remove(
       'theme-aurora-dawn',
       'theme-blossom-dusk',
@@ -683,10 +684,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       'theme-emerald-tide',
       'dark'
     );
-    root.classList.add(`theme-${normalizeTheme(user.theme)}`);
+    root.classList.add(`theme-${norm}`);
     if (user.theme === 'midnight-nebula' || user.theme === 'emerald-tide') {
       root.classList.add('dark');
     }
+    const themeKey =
+      norm === 'aurora-dawn'
+        ? 'dawn'
+        : norm === 'blossom-dusk'
+        ? 'dusk'
+        : norm === 'midnight-nebula'
+        ? 'nebula'
+        : 'emerald';
+    root.setAttribute('data-theme', themeKey);
+    const fsKey =
+      user.fontSize === 'small' ? 'sm' : user.fontSize === 'normal' ? 'md' : user.fontSize === 'large' ? 'lg' : 'xl';
+    root.setAttribute('data-fontsize', fsKey);
     root.style.setProperty('--base-font-size', FONT_SIZE_PX[user.fontSize] || '15.5px');
     root.lang = user.language;
   }, [user.theme, user.fontSize, user.language]);

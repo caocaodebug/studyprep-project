@@ -7,7 +7,7 @@ export interface StudySaveSlot {
   lessonTitleKm: string;
   lessonTitleEn: string;
   formulaIndex: number;
-  portal: 'bacii' | 'flashcards' | 'study-room';
+  portal: 'bacii' | 'study-room';
   updatedAt: string;
 }
 
@@ -15,6 +15,8 @@ export interface SanctuaryPrefs {
   mistOpacity: number; // 0.25 .. 1.0
   windSpeed: number; // 0.5 .. 2.0
   chimesEnabled: boolean;
+  motion?: 'full' | 'reduced';
+  glassBlur?: boolean;
 }
 
 const SLOTS_KEY = 'study_master_save_slots_v1';
@@ -134,10 +136,12 @@ export function getSanctuaryPrefs(): SanctuaryPrefs {
         mistOpacity: typeof p.mistOpacity === 'number' ? p.mistOpacity : 0.72,
         windSpeed: typeof p.windSpeed === 'number' ? p.windSpeed : 1,
         chimesEnabled: typeof p.chimesEnabled === 'boolean' ? p.chimesEnabled : true,
+        motion: p.motion === 'reduced' ? 'reduced' : 'full',
+        glassBlur: typeof p.glassBlur === 'boolean' ? p.glassBlur : true,
       };
     }
   } catch {}
-  return { mistOpacity: 0.72, windSpeed: 1, chimesEnabled: true };
+  return { mistOpacity: 0.72, windSpeed: 1, chimesEnabled: true, motion: 'full', glassBlur: true };
 }
 
 export function applyAtmosphereVars(prefs: SanctuaryPrefs) {
@@ -145,6 +149,8 @@ export function applyAtmosphereVars(prefs: SanctuaryPrefs) {
   const root = document.documentElement;
   root.style.setProperty('--mist-opacity', String(prefs.mistOpacity));
   root.style.setProperty('--wind-speed', String(prefs.windSpeed));
+  root.setAttribute('data-motion', prefs.motion === 'reduced' ? 'reduced' : 'full');
+  root.classList.toggle('low-fx', prefs.glassBlur === false);
 }
 
 export function saveSanctuaryPrefs(partial: Partial<SanctuaryPrefs>): SanctuaryPrefs {
@@ -153,6 +159,9 @@ export function saveSanctuaryPrefs(partial: Partial<SanctuaryPrefs>): SanctuaryP
     localStorage.setItem(PREFS_KEY, JSON.stringify(next));
   } catch {}
   applyAtmosphereVars(next);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sanctuary-prefs-changed', { detail: next }));
+  }
   return next;
 }
 

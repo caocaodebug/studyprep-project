@@ -92,6 +92,7 @@ export interface FormulaItem {
   sourcePage: string;
   sourceNote?: string;
   directExercise?: ExerciseItem;
+  mediumExercise?: ExerciseItem;
   criticalExercise?: ExerciseItem;
 }
 

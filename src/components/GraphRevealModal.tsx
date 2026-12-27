@@ -9,7 +9,7 @@ interface GraphRevealModalProps {
   onClose: () => void;
 }
 
-const DEFAULT_CURVE_COLORS = ['#2563EB', '#D97706', '#059669', '#DC2626'];
+const DEFAULT_CURVE_COLORS = ['#F2704A', '#2563EB', '#059669', '#D97706'];
 
 function buildSafeEvaluator(exprRaw: string): ((x: number) => number) | null {
   try {
@@ -33,10 +33,8 @@ function buildSafeEvaluator(exprRaw: string): ((x: number) => number) | null {
       .replace(/(?<![a-zA-Z0-9_.])e(?![a-zA-Z0-9_(])/g, 'Math.E')
       .replace(/\^/g, '**');
 
-    // Prevent double Math.Math.
     sanitized = sanitized.replace(/Math\.Math\./g, 'Math.');
 
-    // Support implicit multiplication (2x, 3(x+1), x(x-1), (x-1)(x+2), 2Math.exp(-x)) while protecting Math.log10(
     sanitized = sanitized
       .replace(/Math\.log10\(/g, '__LOG10__(')
       .replace(/(\d)(?=\s*(?:x\b|\(|Math\.|__LOG10__))/g, '$1*')
@@ -44,7 +42,6 @@ function buildSafeEvaluator(exprRaw: string): ((x: number) => number) | null {
       .replace(/\)(?=\s*(?:\(|x\b|Math\.|__LOG10__|\d))/g, ')*')
       .replace(/__LOG10__\(/g, 'Math.log10(');
 
-    // Strict whitelist: strip allowed tokens and check nothing dangerous remains
     const residual = sanitized
       .replace(/Math\.(log10|log|sin|cos|tan|abs|sqrt|exp|pow|floor|ceil|PI|E)/g, '')
       .replace(/\bx\b/g, '')
@@ -55,7 +52,6 @@ function buildSafeEvaluator(exprRaw: string): ((x: number) => number) | null {
     }
 
     const fn = new Function('x', `"use strict"; return (${sanitized});`) as (x: number) => number;
-    // Quick smoke test
     const testVal = fn(1);
     if (typeof testVal !== 'number') return null;
     return fn;
@@ -129,7 +125,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
     const xAxisPxY = originYVisible ? toPxY(0) : padT + plotH;
     const yAxisPxX = originXVisible ? toPxX(0) : padL;
 
-    // Sample curves into SVG path strings, breaking smoothly across asymptotes or out-of-range spikes
     const curvePaths = (spec.curves || []).map((curve, idx) => {
       const evaluator = buildSafeEvaluator(curve.expressionJs);
       const color = curve.color || DEFAULT_CURVE_COLORS[idx % DEFAULT_CURVE_COLORS.length];
@@ -137,8 +132,14 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
         return { label: curve.label, color, segments: [] as string[] };
       }
 
-      const dMin = curve.domainMin !== undefined && Number.isFinite(curve.domainMin) ? Math.max(xMin, curve.domainMin) : xMin;
-      const dMax = curve.domainMax !== undefined && Number.isFinite(curve.domainMax) ? Math.min(xMax, curve.domainMax) : xMax;
+      const dMin =
+        curve.domainMin !== undefined && Number.isFinite(curve.domainMin)
+          ? Math.max(xMin, curve.domainMin)
+          : xMin;
+      const dMax =
+        curve.domainMax !== undefined && Number.isFinite(curve.domainMax)
+          ? Math.min(xMax, curve.domainMax)
+          : xMax;
       const steps = 260;
       const yRange = yMax - yMin;
       const yCapLow = yMin - yRange * 0.35;
@@ -211,15 +212,11 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
     width,
     height,
     padL,
-    padR,
     padT,
-    padB,
     plotW,
     plotH,
     xMin,
     xMax,
-    yMin,
-    yMax,
     toPxX,
     toPxY,
     xTicks,
@@ -236,42 +233,45 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-      onClick={onClose}
+      className="overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={toPlainText(language === 'km' ? spec.titleKm : spec.titleEn)}
     >
-      <div
-        className="w-full max-w-lg ledger-card shadow-2xl game-modal-pop"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* High-contrast Ledger Crest Header */}
-        <div className="ledger-header flex items-start justify-between gap-3">
-          <div className="space-y-0.5 min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold opacity-85">
+      <div className="modal graph-modal glass" onClick={(e) => e.stopPropagation()}>
+        <div className="row between wrap gap-2">
+          <div className="min-w-0">
+            <span className="eyebrow">
               <LineChart className="w-3.5 h-3.5" />
-              <span>{language === 'km' ? 'ក្រាបបង្ហាញ (Math Graph Preview)' : 'Interactive Math Graph'}</span>
-            </div>
-            <h4 className="font-khmer-heading font-bold text-sm sm:text-base leading-snug">
+              <span>{language === 'km' ? 'ក្រាបគណិតវិទ្យា' : 'Math Graph Preview'}</span>
+            </span>
+            <h3 className="font-khmer-heading mt-2 leading-snug">
               <MathText text={language === 'km' ? spec.titleKm : spec.titleEn} />
-            </h4>
+            </h3>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors shrink-0"
+            className="btn-icon shrink-0"
             aria-label="Close graph modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-3.5">
-
         {/* Crisp SVG Coordinate Canvas */}
-        <div className="rounded-2xl border border-[var(--border-cozy)] bg-white p-2.5 shadow-inner overflow-hidden">
+        <div
+          className="mt-3 rounded-[22px] p-3 overflow-hidden"
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid var(--hairline)',
+            boxShadow: 'var(--inner-glow)',
+          }}
+        >
           <svg
             viewBox={`0 0 ${width} ${height}`}
             className="w-full h-auto block select-none text-neutral-800"
@@ -304,7 +304,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               </marker>
             </defs>
 
-            {/* Gridlines */}
             {xTicks.map((t) => {
               const px = toPxX(t);
               return (
@@ -334,7 +333,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               );
             })}
 
-            {/* Shaded Thermodynamic Work / Area Polygon */}
             {spec.shadedPolygon && spec.shadedPolygon.length >= 3 && (
               <polygon
                 clipPath="url(#bacii-graph-clip)"
@@ -349,7 +347,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               />
             )}
 
-            {/* Main Axes */}
             <line
               x1={padL}
               y1={xAxisPxY}
@@ -369,23 +366,21 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               markerEnd="url(#bacii-arrow-axis)"
             />
 
-            {/* Asymptotes (clipped cleanly inside frame) */}
             <g clipPath="url(#bacii-graph-clip)">
               {(spec.asymptotes || []).map((asym, i) => {
                 if (asym.kind === 'vertical') {
                   const px = toPxX(asym.a);
                   return (
-                    <g key={`asym-${i}`}>
-                      <line
-                        x1={px}
-                        y1={padT}
-                        x2={px}
-                        y2={padT + plotH}
-                        stroke="#EF4444"
-                        strokeWidth="1.5"
-                        strokeDasharray="5 4"
-                      />
-                    </g>
+                    <line
+                      key={`asym-${i}`}
+                      x1={px}
+                      y1={padT}
+                      x2={px}
+                      y2={padT + plotH}
+                      stroke="#EF4444"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 4"
+                    />
                   );
                 }
                 if (asym.kind === 'horizontal') {
@@ -403,7 +398,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                     />
                   );
                 }
-                // Oblique: y = a*x + b
                 const b = asym.b ?? 0;
                 const yStart = asym.a * xMin + b;
                 const yEnd = asym.a * xMax + b;
@@ -421,7 +415,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                 );
               })}
 
-              {/* Function Curves */}
               {curvePaths.map((cp, cIdx) =>
                 cp.segments.map((d, sIdx) => (
                   <path
@@ -436,7 +429,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
                 ))
               )}
 
-              {/* Thermodynamic / Piecewise Line Segments & Arrows */}
               {(spec.segments || []).map((seg, i) => (
                 <g key={`seg-${i}`}>
                   <line
@@ -467,7 +459,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               ))}
             </g>
 
-            {/* Key Plotted Points */}
             {(spec.points || []).map((pt, i) => {
               const px = toPxX(pt.x);
               const py = toPxY(pt.y);
@@ -492,10 +483,15 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               );
             })}
 
-            {/* Axis Tick Labels */}
             {xTicks.map((t) => {
               const px = toPxX(t);
-              if (Math.abs(t) < 1e-6 && spec.xMin <= 0 && spec.xMax >= 0 && spec.yMin <= 0 && spec.yMax >= 0) {
+              if (
+                Math.abs(t) < 1e-6 &&
+                spec.xMin <= 0 &&
+                spec.xMax >= 0 &&
+                spec.yMin <= 0 &&
+                spec.yMax >= 0
+              ) {
                 return null;
               }
               return (
@@ -513,7 +509,13 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
             })}
             {yTicks.map((t) => {
               const py = toPxY(t);
-              if (Math.abs(t) < 1e-6 && spec.xMin <= 0 && spec.xMax >= 0 && spec.yMin <= 0 && spec.yMax >= 0) {
+              if (
+                Math.abs(t) < 1e-6 &&
+                spec.xMin <= 0 &&
+                spec.xMax >= 0 &&
+                spec.yMin <= 0 &&
+                spec.yMax >= 0
+              ) {
                 return null;
               }
               return (
@@ -530,7 +532,6 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
               );
             })}
 
-            {/* Axis End Labels */}
             <text
               x={padL + plotW + 4}
               y={Math.min(height - 4, xAxisPxY + 14)}
@@ -560,38 +561,27 @@ export const GraphRevealModal: React.FC<GraphRevealModalProps> = ({ spec, langua
           </svg>
         </div>
 
-        {/* Compact Legend */}
         {hasLegendItems && (
-          <div className="flex flex-wrap gap-1.5 text-[11px]">
+          <div className="row wrap mt-3" style={{ gap: 8 }}>
             {curvePaths.map((cp, idx) => (
-              <span
-                key={`leg-c-${idx}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full theme-muted border"
-              >
+              <span key={`leg-c-${idx}`} className="chip">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cp.color }} />
                 <MathText text={cp.label} />
               </span>
             ))}
             {(spec.asymptotes || []).map((a, idx) => (
-              <span
-                key={`leg-a-${idx}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
-              >
+              <span key={`leg-a-${idx}`} className="chip coral">
                 <span className="w-3 border-t-2 border-dashed border-rose-500" />
                 <MathText text={a.label} />
               </span>
             ))}
             {(spec.points || []).slice(0, 4).map((p, idx) => (
-              <span
-                key={`leg-p-${idx}`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full theme-muted border font-mono text-[10px]"
-              >
-                <MathText text={p.label} /> ({formatTick(p.x)}, {formatTick(p.y)})
+              <span key={`leg-p-${idx}`} className="chip mono">
+                <MathText text={p.label} /> (<MathText text={`$${formatTick(p.x)},\\;${formatTick(p.y)}$`} />)
               </span>
             ))}
           </div>
         )}
-        </div>
       </div>
     </div>
   );

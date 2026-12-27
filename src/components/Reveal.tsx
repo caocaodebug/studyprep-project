@@ -6,18 +6,31 @@ interface RevealProps {
   className?: string;
   /** Stagger delay in ms for sibling choreography */
   delayMs?: number;
+  /** Alias for delayMs */
+  delay?: number;
   as?: 'div' | 'section' | 'li';
+  style?: React.CSSProperties;
+  onPointerMove?: React.PointerEventHandler<HTMLElement>;
 }
 
 /** Fades & floats its children into view when scrolled into the viewport. */
-export const Reveal: React.FC<RevealProps> = ({ children, className = '', delayMs = 0, as = 'div' }) => {
+export const Reveal: React.FC<RevealProps> = ({
+  children,
+  className = '',
+  delayMs,
+  delay,
+  as = 'div',
+  style,
+  onPointerMove,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
+  const effectiveDelay = delayMs ?? delay ?? 0;
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setShown(true);
       return;
     }
@@ -40,8 +53,12 @@ export const Reveal: React.FC<RevealProps> = ({ children, className = '', delayM
   return (
     <Tag
       ref={ref}
-      className={`reveal ${shown ? 'revealed' : ''} ${className}`}
-      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`reveal ${shown ? 'in revealed' : ''} ${className}`}
+      onPointerMove={onPointerMove}
+      style={{
+        ...style,
+        ...(effectiveDelay ? { transitionDelay: `${effectiveDelay}ms` } : {}),
+      }}
     >
       {children}
     </Tag>

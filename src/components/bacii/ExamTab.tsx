@@ -20,16 +20,23 @@ import {
   ArrowRight,
   Award,
   Check,
-  Lock,
   CheckCircle2,
-  XCircle,
-  CalendarDays,
   Eye,
   EyeOff,
   Printer,
   PenLine,
   Sparkles,
   LineChart,
+  ArrowLeft,
+  Calculator,
+  Zap,
+  FlaskConical,
+  Dna,
+  BookOpen,
+  Languages,
+  CalendarDays,
+  ArrowUpRight,
+  X,
 } from 'lucide-react';
 
 interface Props {
@@ -39,17 +46,11 @@ interface Props {
 const ZOOM_LEVELS = [0.6, 0.75, 0.9, 1.0, 1.15, 1.3];
 
 export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
-  const { language, saveExamResult, customLessons, personalFormulas, scheduleConfig } = useApp();
+  const { language, saveExamResult, customLessons, personalFormulas } = useApp();
 
-  const dayOfWeek = new Date().getDay();
-  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-  const isExamModeEnabled = Boolean(scheduleConfig.schoolExamMode?.enabled);
-  const isExamUnlocked = isWeekend && isExamModeEnabled;
-  const todayDayLabel = new Date().toLocaleDateString(language === 'km' ? 'km-KH' : 'en-US', {
-    weekday: 'long',
-  });
+  const isExamUnlocked = true;
 
-  // Multi-subject selection & specific lessons per subject
+  const [setupStage, setSetupStage] = useState<'subjects' | 'lessons'>('subjects');
   const [selectedSubjects, setSelectedSubjects] = useState<SubjectId[]>(['math']);
   const [khmerEssayType, setKhmerEssayType] = useState<KhmerEssayType>('discussion');
   const [selectedLessonsBySub, setSelectedLessonsBySub] = useState<Record<SubjectId, string[]>>(() => {
@@ -66,23 +67,21 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
 
   const [graphModalSpec, setGraphModalSpec] = useState<ExamGraphSpec | null>(null);
 
-  // Exam runner state
   const [queueIndex, setQueueIndex] = useState<number>(0);
   const [isExamFlowActive, setIsExamFlowActive] = useState(false);
   const [activePaper, setActivePaper] = useState<GeneratedSubjectExam | null>(null);
   const [isGeneratingPaper, setIsGeneratingPaper] = useState(false);
   const [paperError, setPaperError] = useState<string | null>(null);
 
-  // Normal A4 paper view controls & self-check rubric
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [checkedStages, setCheckedStages] = useState<Record<string, boolean>>({});
   const [manualScoreInput, setManualScoreInput] = useState<string>('');
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [examSubmitted, setExamSubmitted] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const [awaitingNextApproval, setAwaitingNextApproval] = useState(false);
   const [zoomScale, setZoomScale] = useState<number>(0.9);
 
-  // Khmer essay interactive writing / pasting & AI rubric evaluation
   const [khmerEssayText, setKhmerEssayText] = useState('');
   const [isGradingEssay, setIsGradingEssay] = useState(false);
   const [essayGradeError, setEssayGradeError] = useState<string | null>(null);
@@ -95,7 +94,6 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
     improvementsKm: string[];
   } | null>(null);
 
-  // Evaluation summary for current submitted paper
   const [lastOutcome, setLastOutcome] = useState<{
     earnedPoints: number;
     totalPoints: number;
@@ -105,7 +103,6 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
     feedbackEn: string;
   } | null>(null);
 
-  // Countdown timer while taking active exam
   useEffect(() => {
     if (!isExamFlowActive || !activePaper || examSubmitted || secondsLeft <= 0) return;
     const t = setInterval(() => {
@@ -146,7 +143,25 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
     return map;
   }, [customLessons]);
 
+  const getSubjectIcon = (iconName: string) => {
+    switch (iconName) {
+      case 'Calculator':
+        return Calculator;
+      case 'Zap':
+        return Zap;
+      case 'FlaskConical':
+        return FlaskConical;
+      case 'Dna':
+        return Dna;
+      case 'Languages':
+        return Languages;
+      default:
+        return BookOpen;
+    }
+  };
+
   const toggleSubject = (subId: SubjectId) => {
+    playSanctuaryChime('tick');
     setSelectedSubjects((prev) =>
       prev.includes(subId) ? prev.filter((s) => s !== subId) : [...prev, subId]
     );
@@ -177,6 +192,7 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
     setCheckedStages({});
     setManualScoreInput('');
     setExamSubmitted(false);
+    setCelebrate(false);
     setLastOutcome(null);
     setAwaitingNextApproval(false);
     setKhmerEssayText('');
@@ -280,6 +296,7 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
       if (typeof data.suggestedScore === 'number') {
         setManualScoreInput(String(data.suggestedScore));
       }
+      playSanctuaryChime('complete');
     } catch (err) {
       setEssayGradeError(err instanceof Error ? err.message : 'Essay evaluation failed.');
     } finally {
@@ -356,6 +373,8 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
 
     setShowAnswerKey(true);
     setExamSubmitted(true);
+    setCelebrate(true);
+    setTimeout(() => setCelebrate(false), 1800);
     setLastOutcome({
       earnedPoints,
       totalPoints: activePaper.totalPoints,
@@ -405,397 +424,390 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Official Weekend & Schedule Mode Rule Crest Header */}
-      <div className="ledger-card print:hidden">
-        <div className="ledger-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-bold opacity-85">
-              <CalendarDays className="w-4 h-4" />
-              <span>
+    <div className="page-enter">
+      {celebrate && <div className="celebrate-glow no-print" aria-hidden="true" />}
+
+      {/* SETUP PAGE 1: Select Subjects */}
+      {isExamUnlocked && !isExamFlowActive && setupStage === 'subjects' && (
+        <div>
+          <div className="page-head">
+            <div>
+              <span className="eyebrow">
+                <CalendarDays className="w-3.5 h-3.5" />
+                <span>
+                  {language === 'km'
+                    ? 'ប្រឡងបាក់ឌុប · ជំហាន ១ នៃ ២'
+                    : 'Mock Exam Room · Step 1 of 2'}
+                </span>
+              </span>
+              <h1 className="font-khmer-heading mt-1.5">
                 {language === 'km'
-                  ? 'ថ្ងៃសៅរ៍ (គណិត, គីមី, រូប) · ថ្ងៃអាទិត្យ (ជីវៈ, ខ្មែរ, អង់គ្លេស)'
-                  : 'Saturday (Math, Chemistry, Physics) & Sunday (Biology, Khmer, English)'}
+                  ? 'បន្ទប់ប្រឡងបាក់ឌុប A4 ផ្លូវការ'
+                  : 'Printable A4 Mock Exam Room'}
+              </h1>
+              <p>
+                {language === 'km'
+                  ? 'ជ្រើសរើសមុខវិជ្ជាតាមទម្រង់ក្រសួងអប់រំ (គ្មានសំណួរជ្រើសរើស) រួចកំណត់មេរៀនសម្រាប់វិញ្ញាសានីមួយៗ។'
+                  : 'Written MoEYS examination format with KaTeX typesetting. Choose up to six subjects, then select lessons per paper.'}
+              </p>
+            </div>
+
+            <div className="row wrap">
+              <span className="chip coral">
+                <MathText text={`$${selectedSubjects.length}$`} />{' '}
+                {language === 'km' ? 'មុខវិជ្ជា' : 'selected'} ·{' '}
+                <MathText text={`$${totalPlanMinutes}$`} /> min
               </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-khmer-heading font-bold">
-              {language === 'km'
-                ? 'បន្ទប់ប្រឡងបាក់ឌុប A4 ផ្លូវការ'
-                : 'Printable A4 BACII Examination Room'}
-            </h2>
-          </div>
-
-          <div
-            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 self-start md:self-auto shrink-0 ${
-              isExamUnlocked
-                ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-100'
-                : 'bg-white/10 border-white/20 text-white/85'
-            }`}
-          >
-            {isExamUnlocked ? <CheckCircle2 className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-            <span>
-              {isExamUnlocked
-                ? language === 'km'
-                  ? 'បន្ទប់ប្រឡងបើកដំណើរការ'
-                  : 'Exam Room Unlocked'
-                : language === 'km'
-                ? 'បន្ទប់ប្រឡងត្រូវបានចាក់សោ'
-                : 'Exam Room Locked'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* LOCK SCREEN when either Weekend or Schedule Exam Mode is not satisfied */}
-      {!isExamUnlocked && (
-        <div className="ledger-card lofty-elevation">
-          <div className="ledger-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                <Lock className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-khmer-heading font-bold text-base sm:text-lg">
-                  {language === 'km'
-                    ? 'ការប្រឡង A4 ត្រូវបានបិទជាបណ្ដោះអាសន្ន'
-                    : 'Normal Exam Access Locked'}
-                </h3>
-                <p className="text-xs opacity-80">
-                  {language === 'km'
-                    ? 'បើកនៅថ្ងៃសៅរ៍ ឬថ្ងៃអាទិត្យ ជាមួយ Exam Mode ក្នុង Schedule'
-                    : 'Unlocks Saturday / Sunday when Exam Mode is enabled in Schedule'}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                playSanctuaryChime('tab');
-                onNavigateTab('schedule');
-              }}
-              className="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-white/90 text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 self-start sm:self-auto shadow-xs transition-colors"
-            >
-              <CalendarDays className="w-4 h-4" />
-              <span>{language === 'km' ? 'បើកផ្ទាំង Schedule' : 'Open Schedule Tab'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="ledger-rows">
-            <div className="ledger-row py-4">
-              <div className="flex items-center gap-3">
-                {isWeekend ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                ) : (
-                  <XCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                )}
-                <div className="text-xs sm:text-sm">
-                  <div className="font-bold">
-                    {language === 'km' ? '១. ថ្ងៃសៅរ៍ ឬថ្ងៃអាទិត្យ' : '1. Weekend Window (Sat / Sun)'}
-                  </div>
-                  <div className="theme-text-muted text-xs">
-                    {isWeekend
-                      ? language === 'km'
-                        ? `ថ្ងៃនេះគឺ ${todayDayLabel}`
-                        : `Today is ${todayDayLabel}`
-                      : language === 'km'
-                      ? `ថ្ងៃនេះគឺ ${todayDayLabel} — មិនមែនចុងសប្ដាហ៍`
-                      : `Today is ${todayDayLabel} — Wait for Sat/Sun`}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg ${
-                  isWeekend
-                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                    : 'theme-muted theme-text-muted'
-                }`}
+              <button
+                type="button"
+                disabled={selectedSubjects.length === 0}
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setSetupStage('lessons');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="btn btn-primary"
               >
-                {isWeekend ? (language === 'km' ? 'រួចរាល់' : 'Active') : language === 'km' ? 'រង់ចាំ' : 'Locked'}
-              </span>
-            </div>
-
-            <div className="ledger-row py-4">
-              <div className="flex items-center gap-3">
-                {isExamModeEnabled ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                ) : (
-                  <XCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                )}
-                <div className="text-xs sm:text-sm">
-                  <div className="font-bold">
-                    {language === 'km' ? '២. បើក Exam Mode ក្នុង Schedule' : '2. Exam Mode Enabled in Schedule'}
-                  </div>
-                  <div className="theme-text-muted text-xs">
-                    {isExamModeEnabled
-                      ? language === 'km'
-                        ? 'បានបើកដំណើរការក្នុងកាលវិភាគ'
-                        : 'Enabled in Schedule'
-                      : language === 'km'
-                      ? 'កំពុងបិទ — បើកក្នុងផ្ទាំង Schedule'
-                      : 'Currently Off — Toggle in Schedule tab'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg ${
-                  isExamModeEnabled
-                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                    : 'theme-muted theme-text-muted'
-                }`}
-              >
-                {isExamModeEnabled
-                  ? language === 'km'
-                    ? 'បានបើក'
-                    : 'Active'
-                  : language === 'km'
-                  ? 'បិទ'
-                  : 'Off'}
-              </span>
+                <span>
+                  {language === 'km' ? 'បន្តទៅមេរៀន' : 'Next: Select Lessons'}
+                </span>
+                <span className="btn-orb">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* SETUP MODE: Multi-subject selector + Stepped Exam Plan Approval Ledger */}
-      {isExamUnlocked && !isExamFlowActive && (
-        <div className="space-y-6">
-          <div className="ledger-card">
-            <div className="ledger-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="font-khmer-heading font-bold text-base sm:text-lg">
-                  {language === 'km'
-                    ? '១. ជ្រើសរើសមុខវិជ្ជា និងមេរៀនសម្រាប់ប្រឡង'
-                    : '1. Select Subjects & Lessons for Examination'}
-                </h3>
-              </div>
-              <span className="text-xs font-mono opacity-85">
-                {selectedSubjects.length} {language === 'km' ? 'មុខវិជ្ជា' : 'selected'}
-              </span>
-            </div>
+          <div className="subject-tiles">
+            {subjectsData.map((sub) => {
+              const Icon = getSubjectIcon(sub.icon);
+              const isSelected = selectedSubjects.includes(sub.id);
+              const subLessons = lessonsMap[sub.id];
+              const chosenIds = selectedLessonsBySub[sub.id] || [];
+              const timeLimit = SUBJECT_TIME_LIMITS[sub.id];
 
-            <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-              {subjectsData.map((sub) => {
-                const isSelected = selectedSubjects.includes(sub.id);
-                const subLessons = lessonsMap[sub.id];
-                const chosenIds = selectedLessonsBySub[sub.id] || [];
-                const timeLimit = SUBJECT_TIME_LIMITS[sub.id];
-
-                return (
-                  <div
-                    key={sub.id}
-                    className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-all ${
-                      isSelected
-                        ? 'border-[var(--accent-primary)] theme-accent-soft shadow-xs'
-                        : 'theme-muted opacity-90'
-                    }`}
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => toggleSubject(sub.id)}
+                  aria-pressed={isSelected}
+                  className={`tile-btn glass ${isSelected ? 'selected' : ''}`}
+                >
+                  <span
+                    className="icon-square shrink-0"
+                    style={{ background: `${sub.color}24`, color: sub.color }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => {
-                            playSanctuaryChime('tick');
-                            toggleSubject(sub.id);
-                          }}
-                          className="w-4 h-4 accent-[var(--accent-primary)]"
-                        />
-                        <div>
-                          <span className="font-khmer-heading font-bold text-base block">
-                            {language === 'km' ? sub.nameKm : sub.nameEn}
-                          </span>
-                          <span className="text-[11px] theme-text-muted font-mono">
-                            {timeLimit} {language === 'km' ? 'នាទី' : 'minutes'}
-                          </span>
-                        </div>
-                      </label>
-
-                      <div className="flex items-center gap-1.5">
-                        {isSelected && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setAllLessonsForSubject(sub.id, true)}
-                              className="text-[10px] font-semibold px-2 py-1 rounded-lg theme-surface border hover:opacity-80"
-                            >
-                              {language === 'km' ? 'ទាំងអស់' : 'All'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setAllLessonsForSubject(sub.id, false)}
-                              className="text-[10px] font-semibold px-2 py-1 rounded-lg theme-surface border hover:opacity-80"
-                            >
-                              {language === 'km' ? 'សម្អាត' : 'Clear'}
-                            </button>
-                          </>
-                        )}
-                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl theme-surface border">
-                          {chosenIds.length}/{subLessons.length}
-                        </span>
-                      </div>
-                    </div>
-
-                    {isSelected && (
-                      <div className="pt-2 border-t border-[var(--border-cozy)] space-y-2.5">
-                        {/* Khmer Essay Mode Chooser before Starting Exam */}
-                        {sub.id === 'khmer' && (
-                          <div className="p-3 rounded-xl theme-surface border space-y-2">
-                            <div className="text-[11px] font-khmer-heading font-bold theme-accent-text">
-                              {language === 'km'
-                                ? 'ជ្រើសរើសប្រភេទតែងសេចក្ដីមុនចាប់ផ្ដើមប្រឡង៖'
-                                : 'Choose Khmer Essay Style:'}
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setKhmerEssayType('discussion')}
-                                className={`px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all ${
-                                  khmerEssayType === 'discussion'
-                                    ? 'theme-accent-bg text-white border-transparent shadow-xs'
-                                    : 'theme-muted hover:opacity-90'
-                                }`}
-                              >
-                                ប្រធានតែងសេចក្ដីបែបពិភាក្សា
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setKhmerEssayType('explanatory')}
-                                className={`px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all ${
-                                  khmerEssayType === 'explanatory'
-                                    ? 'theme-accent-bg text-white border-transparent shadow-xs'
-                                    : 'theme-muted hover:opacity-90'
-                                }`}
-                              >
-                                ប្រធានតែងសេចក្ដីបែបពន្យល់
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                          {subLessons.map((lesson) => {
-                            const checked = chosenIds.includes(lesson.id);
-                            return (
-                              <label
-                                key={lesson.id}
-                                className="flex items-start gap-2 text-xs cursor-pointer py-1"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleLessonForSubject(sub.id, lesson.id)}
-                                  className="mt-0.5 accent-[var(--accent-primary)]"
-                                />
-                                <span className="leading-snug flex-1">
-                                  <MathText text={language === 'km' ? lesson.titleKm : lesson.titleEn} />
-                                </span>
-                                {lesson.mathCategory && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded-md theme-surface border font-medium shrink-0">
-                                    {lesson.mathCategory === 'algebra'
-                                      ? language === 'km'
-                                        ? 'ពិជគណិត'
-                                        : 'Algebra'
-                                      : language === 'km'
-                                      ? 'ធរណីមាត្រ'
-                                      : 'Geometry'}
-                                  </span>
-                                )}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span className="col grow" style={{ gap: 2 }}>
+                    <strong className="font-khmer-heading">
+                      {language === 'km' ? sub.nameKm : sub.nameEn}
+                    </strong>
+                    <span className="small muted mono">
+                      <MathText text={`$${timeLimit}$`} /> {language === 'km' ? 'នាទី' : 'min'} ·{' '}
+                      <MathText text={`$${chosenIds.length}/${subLessons.length}$`} />{' '}
+                      {language === 'km' ? 'មេរៀន' : 'lessons'}
+                    </span>
+                  </span>
+                  {isSelected && (
+                    <span
+                      className="icon-circle shrink-0"
+                      style={{ background: 'var(--ink)', color: 'var(--bg-base)' }}
+                    >
+                      <Check className="w-4 h-4" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Image #3 Stepped Exam Plan Approval Ledger */}
-          <div className="ledger-card lofty-elevation">
-            <div className="ledger-header flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider opacity-80">
-                  {language === 'km' ? 'ផែនការវិញ្ញាសា · ត្រួតពិនិត្យមុនបង្កើត' : 'Examination Blueprint · Review Plan'}
-                </div>
-                <h3 className="font-khmer-heading font-bold text-base sm:text-lg">
-                  {language === 'km' ? '២. អនុម័តផែនការប្រឡង A4' : '2. Approve A4 Examination Plan'}
-                </h3>
-              </div>
-              <span className="text-xs font-mono font-bold px-3 py-1 rounded-xl bg-white/15">
-                {totalPlanMinutes} {language === 'km' ? 'នាទីសរុប' : 'total min'}
-              </span>
-            </div>
-
-            {selectedSubjects.length === 0 ? (
-              <div className="p-6 text-center text-xs theme-text-muted">
-                {language === 'km'
-                  ? 'សូមជ្រើសរើសមុខវិជ្ជាយ៉ាងតិច ១ ខាងលើ ដើម្បីត្រួតពិនិត្យផែនការវិញ្ញាសា។'
-                  : 'Select at least 1 subject above to preview your examination blueprint.'}
-              </div>
-            ) : (
-              <div className="ledger-rows">
-                {selectedSubjects.map((sid) => {
-                  const sub = subjectsData.find((s) => s.id === sid);
-                  const count = (selectedLessonsBySub[sid] || []).length || Math.min(2, lessonsMap[sid].length);
-                  const minsForSub = SUBJECT_TIME_LIMITS[sid];
-                  return (
-                    <div key={sid} className="ledger-row text-xs sm:text-sm">
-                      <div className="flex items-center gap-2.5">
-                        <span className="slot-badge theme-accent-soft theme-accent-text">
-                          {selectedSubjects.indexOf(sid) + 1}
-                        </span>
-                        <div>
-                          <div className="font-khmer-heading font-bold">
-                            {language === 'km' ? sub?.nameKm : sub?.nameEn}
-                          </div>
-                          {sid === 'khmer' && (
-                            <div className="text-[11px] theme-text-muted">
-                              {khmerEssayType === 'discussion'
-                                ? 'ប្រធានបែបពិភាក្សា · 75 pts'
-                                : 'ប្រធានបែបពន្យល់ · 75 pts'}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4 font-mono text-xs theme-text-muted shrink-0">
-                        <span>
-                          {count} {language === 'km' ? 'មេរៀន' : 'lessons'}
-                        </span>
-                        <span className="font-bold theme-text">{minsForSub} min</span>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-muted)]/60">
-                  <div className="flex flex-wrap items-center gap-2 text-xs theme-text-muted">
-                    <span className="px-2.5 py-1 rounded-lg theme-surface border font-mono font-semibold">
-                      A4 Printable Format
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg theme-surface border font-mono font-semibold">
-                      KaTeX Verified
-                    </span>
-                  </div>
-
+          {selectedSubjects.includes('khmer') && (
+            <div className="card mt-3">
+              <div className="row between wrap gap-2">
+                <strong className="small font-khmer-heading">
+                  {language === 'km'
+                    ? 'ប្រភេទតែងសេចក្ដីភាសាខ្មែរ៖'
+                    : 'Khmer Essay Format:'}
+                </strong>
+                <div className="row wrap">
                   <button
-                    onClick={handleStartExamSession}
-                    disabled={selectedSubjects.length === 0}
-                    className="px-6 py-3 rounded-2xl theme-accent-bg text-white text-sm font-semibold flex items-center gap-2.5 disabled:opacity-50 shadow-sm shrink-0"
+                    type="button"
+                    onClick={() => setKhmerEssayType('discussion')}
+                    className={`chip ${khmerEssayType === 'discussion' ? 'active' : ''}`}
                   >
-                    <Play className="w-4 h-4" />
-                    <span>
-                      {language === 'km'
-                        ? `ចាប់ផ្ដើមប្រឡង (${selectedSubjects.length} មុខវិជ្ជា)`
-                        : `Start Examination (${selectedSubjects.length} Subject${selectedSubjects.length > 1 ? 's' : ''})`}
-                    </span>
+                    ប្រធានតែងសេចក្ដីបែបពិភាក្សា
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKhmerEssayType('explanatory')}
+                    className={`chip ${khmerEssayType === 'explanatory' ? 'active' : ''}`}
+                  >
+                    ប្រធានតែងសេចក្ដីបែបពន្យល់
                   </button>
                 </div>
               </div>
-            )}
+            </div>
+          )}
+
+          {selectedSubjects.length > 0 ? (
+            <div className="card mt-3">
+              <div className="card-title font-khmer-heading">
+                {language === 'km' ? 'បញ្ជីវិញ្ញាសាដែលបានរើស' : 'Examination Queue'} (
+                <MathText text={`$${selectedSubjects.length}$`} />)
+              </div>
+              <div className="queue-chips">
+                {selectedSubjects.map((sid, idx) => {
+                  const sub = subjectsData.find((s) => s.id === sid)!;
+                  return (
+                    <span key={sid} className="queue-chip">
+                      <b>
+                        <MathText text={`$${idx + 1}$`} />
+                      </b>
+                      <span>{language === 'km' ? sub.nameKm : sub.nameEn}</span>
+                      <span className="tiny muted mono">
+                        <MathText text={`$${SUBJECT_TIME_LIMITS[sid]}$m`} />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleSubject(sid)}
+                        className="btn-icon"
+                        style={{ width: 22, height: 22, minWidth: 22 }}
+                        aria-label={`Remove ${sub.nameEn}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <p className="small muted mt-3">
+              {language === 'km'
+                ? 'សូមជ្រើសរើសមុខវិជ្ជាយ៉ាងតិច ១ ដើម្បីបន្ត។'
+                : 'Select at least 1 subject to continue.'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* SETUP PAGE 2: Select Lessons Per Subject + Review Blueprint */}
+      {isExamUnlocked && !isExamFlowActive && setupStage === 'lessons' && (
+        <div>
+          <div className="page-head">
+            <div>
+              <span className="eyebrow">
+                {language === 'km'
+                  ? 'ប្រឡងបាក់ឌុប · ជំហាន ២ នៃ ២'
+                  : 'Mock Exam Room · Step 2 of 2'}
+              </span>
+              <h1 className="font-khmer-heading mt-1.5">
+                {language === 'km'
+                  ? 'ជ្រើសរើសមេរៀនសម្រាប់មុខវិជ្ជានីមួយៗ'
+                  : 'Select Lessons & Review Blueprint'}
+              </h1>
+              <p>
+                {language === 'km'
+                  ? 'កំណត់មេរៀនជាក់លាក់សម្រាប់វិញ្ញាសានីមួយៗ ហើយត្រួតពិនិត្យផែនការ A4 មុនពេលបង្កើត។'
+                  : 'Choose specific lessons per subject and approve your printable A4 paper plan before generating.'}
+              </p>
+            </div>
+
+            <div className="row wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  playSanctuaryChime('tab');
+                  setSetupStage('subjects');
+                }}
+                className="btn"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{language === 'km' ? 'ត្រឡប់' : 'Back to Subjects'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleStartExamSession}
+                disabled={selectedSubjects.length === 0}
+                className="btn btn-accent"
+              >
+                <Play className="w-4 h-4" />
+                <span>
+                  {language === 'km'
+                    ? `ចាប់ផ្ដើមប្រឡង (${selectedSubjects.length})`
+                    : `Start Examination (${selectedSubjects.length})`}
+                </span>
+                <span className="btn-orb">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="prog-grid">
+            {selectedSubjects.map((subId) => {
+              const sub = subjectsData.find((s) => s.id === subId)!;
+              const Icon = getSubjectIcon(sub.icon);
+              const subLessons = lessonsMap[subId] || [];
+              const chosenIds = selectedLessonsBySub[subId] || [];
+
+              return (
+                <section key={subId} className="card">
+                  <div className="row between wrap gap-2">
+                    <div className="row">
+                      <span
+                        className="icon-square"
+                        style={{ background: `${sub.color}24`, color: sub.color }}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <strong className="font-khmer-heading">
+                          {language === 'km' ? sub.nameKm : sub.nameEn}
+                        </strong>
+                        <div className="small muted mono">
+                          <MathText text={`$${chosenIds.length}/${subLessons.length}$`} />{' '}
+                          {language === 'km' ? 'មេរៀន' : 'lessons'} ·{' '}
+                          <MathText text={`$${SUBJECT_TIME_LIMITS[subId]}$`} />{' '}
+                          {language === 'km' ? 'នាទី' : 'min'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="row" style={{ gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => setAllLessonsForSubject(subId, true)}
+                        className="btn btn-sm"
+                      >
+                        {language === 'km' ? 'រើសទាំងអស់' : 'Select All'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllLessonsForSubject(subId, false)}
+                        className="btn btn-sm btn-ghost"
+                      >
+                        {language === 'km' ? 'សម្អាត' : 'Clear'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {subId === 'khmer' && (
+                    <div className="source-notes mt-3">
+                      <strong className="small font-khmer-heading">
+                        {language === 'km'
+                          ? 'ជ្រើសរើសប្រភេទតែងសេចក្ដី៖'
+                          : 'Choose Khmer Essay Style:'}
+                      </strong>
+                      <div className="row wrap" style={{ gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={() => setKhmerEssayType('discussion')}
+                          className={`chip ${khmerEssayType === 'discussion' ? 'active' : ''}`}
+                        >
+                          ប្រធានតែងសេចក្ដីបែបពិភាក្សា
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setKhmerEssayType('explanatory')}
+                          className={`chip ${khmerEssayType === 'explanatory' ? 'active' : ''}`}
+                        >
+                          ប្រធានតែងសេចក្ដីបែបពន្យល់
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="exam-lesson-list">
+                    {subLessons.map((lesson) => {
+                      const checked = chosenIds.includes(lesson.id);
+                      return (
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => toggleLessonForSubject(subId, lesson.id)}
+                          aria-pressed={checked}
+                          className={`check-chip ${checked ? 'on' : ''}`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          <span>
+                            <MathText text={language === 'km' ? lesson.titleKm : lesson.titleEn} />
+                          </span>
+                          {lesson.mathCategory && (
+                            <span className="tiny muted mono">
+                              ·{' '}
+                              {lesson.mathCategory === 'algebra'
+                                ? language === 'km'
+                                  ? 'ពិជគណិត'
+                                  : 'Alg'
+                                : language === 'km'
+                                ? 'ធរណីមាត្រ'
+                                : 'Geo'}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* Blueprint Approval Summary */}
+          <div className="card mt-4">
+            <div className="row between wrap gap-3">
+              <div>
+                <span className="eyebrow">
+                  {language === 'km' ? 'ផែនការវិញ្ញាសា A4' : 'A4 Examination Blueprint'}
+                </span>
+                <h2 className="font-khmer-heading mt-2">
+                  {language === 'km'
+                    ? 'អនុម័តផែនការប្រឡងមុនចាប់ផ្តើម'
+                    : 'Review & Launch Examination'}
+                </h2>
+                <p className="tiny muted mt-1 mono">
+                  A4 Printable Format · KaTeX Verified ·{' '}
+                  <MathText text={`$${totalPlanMinutes}$`} /> min total
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleStartExamSession}
+                disabled={selectedSubjects.length === 0}
+                className="btn btn-accent"
+              >
+                <Play className="w-4 h-4" />
+                <span>
+                  {language === 'km'
+                    ? `ចាប់ផ្ដើមប្រឡង (${selectedSubjects.length} មុខវិជ្ជា)`
+                    : `Start Examination (${selectedSubjects.length})`}
+                </span>
+              </button>
+            </div>
+
+            <div className="queue-chips mt-3">
+              {selectedSubjects.map((sid, idx) => {
+                const sub = subjectsData.find((s) => s.id === sid);
+                const count =
+                  (selectedLessonsBySub[sid] || []).length || Math.min(2, lessonsMap[sid].length);
+                return (
+                  <span key={sid} className="queue-chip">
+                    <b>
+                      <MathText text={`$${idx + 1}$`} />
+                    </b>
+                    <span>{language === 'km' ? sub?.nameKm : sub?.nameEn}</span>
+                    <span className="tiny muted mono">
+                      <MathText text={`$${count}$`} /> {language === 'km' ? 'មេរៀន' : 'lessons'} ·{' '}
+                      <MathText text={`$${SUBJECT_TIME_LIMITS[sid]}$`} />m
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -803,219 +815,238 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
       {/* ACTIVE EXAMINATION ROOM */}
       {isExamUnlocked && isExamFlowActive && (
         <div className="space-y-4">
-          {/* Exam Control Toolbar */}
-          <div className="ledger-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 sticky top-16 z-30 print:hidden">
-            <div className="flex items-center gap-3">
-              <div className="theme-accent-soft theme-accent-text px-3 py-1.5 rounded-xl text-xs font-bold font-mono">
-                {language === 'km'
-                  ? `មុខវិជ្ជាទី ${queueIndex + 1}/${selectedSubjects.length}`
-                  : `Subject ${queueIndex + 1} of ${selectedSubjects.length}`}
-              </div>
-              {activePaper && (
-                <div>
-                  <div className="font-khmer-heading font-bold text-sm sm:text-base">
-                    {language === 'km' ? activePaper.subjectNameKm : activePaper.subjectNameEn}
-                  </div>
-                  <div className="text-[11px] theme-text-muted font-mono">
-                    {activePaper.difficultyBreakdown.hardCount} Hard ·{' '}
-                    {activePaper.difficultyBreakdown.mediumCount} Medium ·{' '}
-                    {activePaper.difficultyBreakdown.easyCount} Easy
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* Zoom Controls */}
-              <div className="theme-muted border rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs">
-                <button
-                  onClick={() => {
-                    const idx = ZOOM_LEVELS.indexOf(zoomScale);
-                    if (idx > 0) setZoomScale(ZOOM_LEVELS[idx - 1]);
-                  }}
-                  className="p-1 hover:opacity-75"
-                  aria-label="Zoom out A4 sheet"
-                >
-                  <ZoomOut className="w-4 h-4" />
-                </button>
-                <span className="font-mono font-bold w-11 text-center">
-                  {Math.round(zoomScale * 100)}%
-                </span>
-                <button
-                  onClick={() => {
-                    const idx = ZOOM_LEVELS.indexOf(zoomScale);
-                    if (idx < ZOOM_LEVELS.length - 1) setZoomScale(ZOOM_LEVELS[idx + 1]);
-                  }}
-                  className="p-1 hover:opacity-75"
-                  aria-label="Zoom in A4 sheet"
-                >
-                  <ZoomIn className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Countdown Timer */}
-              <div className="theme-muted border rounded-2xl px-3.5 py-1.5 flex items-center gap-2">
-                <Clock className="w-4 h-4 theme-accent-text" />
-                <span className="font-mono font-bold text-sm tabular-nums">
-                  {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-                </span>
-              </div>
-
-              {activePaper && (
+          {/* Control Toolbar */}
+          <div className="paper-toolbar glass no-print">
+            <span className="chip coral mono">
+              {language === 'km' ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => setShowAnswerKey((p) => !p)}
-                    className="px-3.5 py-2 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5 hover:opacity-90"
-                  >
-                    {showAnswerKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>
-                      {showAnswerKey
-                        ? language === 'km'
-                          ? 'លាក់អត្រាកំណែ'
-                          : 'Hide Answer Key'
-                        : language === 'km'
-                        ? 'មើលអត្រាកំណែ'
-                        : 'Show Answer Key'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="px-3.5 py-2 rounded-2xl theme-muted border text-xs font-semibold flex items-center gap-1.5 hover:opacity-90"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>{language === 'km' ? 'បោះពុម្ព A4' : 'Print A4'}</span>
-                  </button>
+                  មុខវិជ្ជា <MathText text={`$${queueIndex + 1}/${selectedSubjects.length}$`} />
+                </>
+              ) : (
+                <>
+                  Subject <MathText text={`$${queueIndex + 1}/${selectedSubjects.length}$`} />
                 </>
               )}
+            </span>
 
+            {activePaper && (
+              <>
+                <span className="chip font-khmer-heading">
+                  {language === 'km' ? activePaper.subjectNameKm : activePaper.subjectNameEn}
+                </span>
+                <span className="chip tiny mono">
+                  <MathText
+                    text={`$${activePaper.difficultyBreakdown.hardCount}$H · $${activePaper.difficultyBreakdown.mediumCount}$M · $${activePaper.difficultyBreakdown.easyCount}$E`}
+                  />
+                </span>
+              </>
+            )}
+
+            <span className="chip coral" role="timer" aria-live="off">
+              <Clock className="w-4 h-4" />
+              <span className="mono timer-num" style={{ fontSize: '1.05rem' }}>
+                {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+              </span>
+            </span>
+
+            <span className="grow" />
+
+            <div className="row" style={{ gap: 6 }}>
               <button
+                type="button"
                 onClick={() => {
-                  setIsExamFlowActive(false);
-                  setActivePaper(null);
+                  const idx = ZOOM_LEVELS.indexOf(zoomScale);
+                  if (idx > 0) setZoomScale(ZOOM_LEVELS[idx - 1]);
                 }}
-                className="px-3 py-2 rounded-2xl theme-muted border text-xs font-medium hover:opacity-90"
+                className="btn btn-sm"
+                aria-label="Zoom out A4 sheet"
               >
-                {language === 'km' ? 'ចេញពីបន្ទប់ប្រឡង' : 'Exit Room'}
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <span className="mono tiny font-bold">{Math.round(zoomScale * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const idx = ZOOM_LEVELS.indexOf(zoomScale);
+                  if (idx < ZOOM_LEVELS.length - 1) setZoomScale(ZOOM_LEVELS[idx + 1]);
+                }}
+                className="btn btn-sm"
+                aria-label="Zoom in A4 sheet"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
               </button>
             </div>
+
+            {activePaper && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowAnswerKey((p) => !p)}
+                  className={`btn btn-sm ${showAnswerKey ? 'btn-primary' : ''}`}
+                >
+                  {showAnswerKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>
+                    {showAnswerKey
+                      ? language === 'km'
+                        ? 'លាក់អត្រាកំណែ'
+                        : 'Hide Key'
+                      : language === 'km'
+                      ? 'អត្រាកំណែ'
+                      : 'Answer Key'}
+                  </span>
+                </button>
+
+                <button type="button" onClick={() => window.print()} className="btn btn-sm">
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{language === 'km' ? 'បោះពុម្ព A4' : 'Print'}</span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsExamFlowActive(false);
+                setActivePaper(null);
+              }}
+              className="btn btn-sm btn-ghost"
+            >
+              {language === 'km' ? 'ចេញ' : 'Exit'}
+            </button>
           </div>
 
-          {/* Loading State */}
+          {/* Generating Loading State */}
           {isGeneratingPaper && (
-            <div className="ledger-card p-12 text-center space-y-3">
-              <Loader2 className="w-10 h-10 animate-spin theme-accent-text mx-auto" />
-              <h4 className="font-khmer-heading font-bold text-lg">
-                {language === 'km'
-                  ? 'កំពុងស្កេនមេរៀន និងរៀបចំវិញ្ញាសា A4 តាមទម្រង់មុខវិជ្ជា...'
-                  : 'Scanning Selected Lessons & Generating Randomized BACII Paper...'}
-              </h4>
+            <div className="card space-y-4">
+              <div className="row center gap-2" style={{ justifyContent: 'center' }}>
+                <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+                <h3 className="font-khmer-heading">
+                  {language === 'km'
+                    ? 'កំពុងស្កេនមេរៀន និងរៀបចំវិញ្ញាសា A4...'
+                    : 'Scanning Selected Lessons & Generating BACII Paper...'}
+                </h3>
+              </div>
+              <div className="col gap-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton" style={{ height: 68, borderRadius: 20 }} />
+                ))}
+              </div>
             </div>
           )}
 
           {/* Error State */}
           {paperError && (
-            <div className="p-6 rounded-3xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 space-y-3">
-              <div className="flex items-center gap-2 font-bold text-sm">
-                <AlertCircle className="w-5 h-5" />
-                <span>{paperError}</span>
+            <div
+              className="dim-message"
+              role="alert"
+              style={{ background: 'rgba(234,33,67,0.12)', flexDirection: 'column', alignItems: 'flex-start' }}
+            >
+              <div className="row">
+                <AlertCircle className="w-4 h-4" style={{ color: '#EA2143' }} />
+                <strong>{paperError}</strong>
               </div>
               <button
+                type="button"
                 onClick={() => generatePaperForSubject(selectedSubjects[queueIndex])}
-                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold"
+                className="btn btn-sm btn-accent"
               >
-                {language === 'km' ? 'សាកល្បងបង្កើតម្តងទៀត' : 'Retry Generating Paper'}
+                {language === 'km' ? 'សាកល្បងម្តងទៀត' : 'Retry Generating Paper'}
               </button>
             </div>
           )}
 
           {/* Self-Check & Score Submission Panel */}
           {activePaper && !examSubmitted && (
-            <div className="ledger-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-              <div className="space-y-1">
-                <h4 className="font-khmer-heading font-bold text-sm">
-                  {language === 'km'
-                    ? 'រក្សាទុកពិន្ទុបន្ទាប់ពីធ្វើលើក្រដាសរួច'
-                    : 'Record Your Score After Completing on Paper'}
-                </h4>
-                <p className="text-xs theme-text-muted">
-                  {activePaper.khmerEssay && totalStageCount === 0
-                    ? language === 'km'
-                      ? `សរសេរតែងសេចក្ដី ១ ប្រធានខាងក្រោម ឬវាយពិន្ទុដោយផ្ទាល់ (០–${activePaper.totalPoints})៖`
-                      : `Write your Khmer essay below or enter your score directly (0–${activePaper.totalPoints}):`
-                    : language === 'km'
-                    ? `ធីកដំណាក់កាល (${checkedCount}/${totalStageCount}) ឬវាយពិន្ទុដោយផ្ទាល់ (០–${activePaper.totalPoints})៖`
-                    : `Checked stages (${checkedCount}/${totalStageCount}) or enter score directly (0–${activePaper.totalPoints}):`}
-                </p>
-              </div>
+            <div className="card no-print">
+              <div className="row between wrap gap-3">
+                <div>
+                  <h3 className="font-khmer-heading text-base">
+                    {language === 'km'
+                      ? 'រក្សាទុកពិន្ទុបន្ទាប់ពីធ្វើលើក្រដាសរួច'
+                      : 'Record Your Score After Completing on Paper'}
+                  </h3>
+                  <p className="small muted mt-1">
+                    {activePaper.khmerEssay && totalStageCount === 0
+                      ? language === 'km'
+                        ? `សរសេរតែងសេចក្ដី ១ ប្រធានខាងក្រោម ឬវាយពិន្ទុដោយផ្ទាល់ (0–${activePaper.totalPoints})៖`
+                        : `Write your Khmer essay below or enter your score directly (0–${activePaper.totalPoints}):`
+                      : language === 'km'
+                      ? `ធីកដំណាក់កាល (${checkedCount}/${totalStageCount}) ឬវាយពិន្ទុដោយផ្ទាល់ (0–${activePaper.totalPoints})៖`
+                      : `Checked stages (${checkedCount}/${totalStageCount}) or enter score directly (0–${activePaper.totalPoints}):`}
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <input
-                  type="number"
-                  min={0}
-                  max={activePaper.totalPoints}
-                  step="0.5"
-                  value={manualScoreInput}
-                  onChange={(e) => setManualScoreInput(e.target.value)}
-                  placeholder={
-                    totalStageCount > 0 && checkedCount > 0
-                      ? `${Math.round((checkedCount / totalStageCount) * activePaper.totalPoints * 10) / 10} pts`
-                      : `0–${activePaper.totalPoints}`
-                  }
-                  className="w-28 px-3 py-2 rounded-xl theme-muted border text-xs font-mono font-bold"
-                />
-                <button
-                  onClick={handleFinishAndRecordScore}
-                  className="px-4 py-2.5 rounded-2xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-2 shadow-xs"
-                >
-                  <ClipboardCheck className="w-4 h-4" />
-                  <span>{language === 'km' ? 'បញ្ចប់ & រក្សាទុកពិន្ទុ' : 'Finish & Save Score'}</span>
-                </button>
+                <div className="row wrap">
+                  <input
+                    type="number"
+                    min={0}
+                    max={activePaper.totalPoints}
+                    step="0.5"
+                    value={manualScoreInput}
+                    onChange={(e) => setManualScoreInput(e.target.value)}
+                    placeholder={
+                      totalStageCount > 0 && checkedCount > 0
+                        ? `${Math.round((checkedCount / totalStageCount) * activePaper.totalPoints * 10) / 10} pts`
+                        : `0–${activePaper.totalPoints}`
+                    }
+                    className="field mono font-bold"
+                    style={{ width: 120, padding: '8px 12px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFinishAndRecordScore}
+                    className="btn btn-accent"
+                  >
+                    <ClipboardCheck className="w-4 h-4" />
+                    <span>{language === 'km' ? 'បញ្ចប់ & រក្សាទុក' : 'Finish & Save'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Score & Approval Gate Banner after Submission */}
+          {/* Post-Submission Outcome Crest */}
           {examSubmitted && lastOutcome && (
-            <div className="ledger-card border-2 border-[var(--accent-primary)] p-6 space-y-4 print:hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl theme-accent-bg text-white flex flex-col items-center justify-center shadow-sm">
-                    <span className="text-[10px] uppercase font-bold">Grade</span>
-                    <span className="text-2xl font-mono font-bold leading-none">
-                      {lastOutcome.baciiGrade}
-                    </span>
+            <div className="card no-print" style={{ borderColor: 'var(--accent)' }}>
+              <div className="row wrap between gap-4">
+                <div className="row wrap gap-4">
+                  <div className="grade-badge-big">
+                    <span className="tiny upper">Grade</span>
+                    <span className="g-letter">{lastOutcome.baciiGrade}</span>
                   </div>
-                  <div>
-                    <div className="text-xs theme-text-muted font-semibold">
+                  <div className="col" style={{ gap: 6 }}>
+                    <span className="tiny muted font-semibold">
                       {language === 'km'
                         ? 'លទ្ធផលប្រឡងត្រូវបានរក្សាទុកក្នុង Progress Tab រួចរាល់'
                         : 'Result saved permanently to your Progress Tab'}
+                    </span>
+                    <h2 className="font-mono">
+                      <MathText
+                        text={`$${lastOutcome.earnedPoints}/${lastOutcome.totalPoints}$ pts ($${lastOutcome.scorePercent}\\%$)`}
+                      />
+                    </h2>
+                    <div className="progress" style={{ maxWidth: 380 }}>
+                      <span style={{ transform: `scaleX(${Math.min(1, lastOutcome.scorePercent / 100)})` }} />
                     </div>
-                    <div className="text-xl font-bold font-mono">
-                      {lastOutcome.earnedPoints} / {lastOutcome.totalPoints} pts ({lastOutcome.scorePercent}%)
-                    </div>
-                    <p className="text-xs sm:text-sm theme-text-muted mt-0.5">
+                    <p className="small muted">
                       <MathText text={language === 'km' ? lastOutcome.feedbackKm : lastOutcome.feedbackEn} />
                     </p>
                   </div>
                 </div>
 
-                {/* User Approval Gate before next subject */}
                 {awaitingNextApproval ? (
                   <button
+                    type="button"
                     onClick={handleApproveAndMoveNext}
-                    className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shrink-0 shadow-sm"
+                    className="btn btn-primary"
                   >
                     <Check className="w-4 h-4" />
                     <span>
                       {language === 'km'
-                        ? `យល់ព្រម & បន្តទៅមុខវិជ្ជាបន្ទាប់ (${
+                        ? `បន្តទៅមុខវិជ្ជាបន្ទាប់ (${
                             subjectsData.find((s) => s.id === selectedSubjects[queueIndex + 1])?.nameKm
                           })`
-                        : `Approve & Move to Next Subject (${
+                        : `Next Subject (${
                             subjectsData.find((s) => s.id === selectedSubjects[queueIndex + 1])?.nameEn
                           })`}
                     </span>
@@ -1023,14 +1054,15 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </button>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => {
                       setIsExamFlowActive(false);
                       onNavigateTab('progress');
                     }}
-                    className="px-5 py-3 rounded-2xl theme-accent-bg text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shrink-0"
+                    className="btn btn-primary"
                   >
                     <Award className="w-4 h-4" />
-                    <span>{language === 'km' ? 'មើលរបាយការណ៍ Progress' : 'View Full Progress'}</span>
+                    <span>{language === 'km' ? 'មើល Progress' : 'View Progress'}</span>
                   </button>
                 )}
               </div>
@@ -1039,10 +1071,10 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
 
           {/* NORMAL PRINTABLE A4 EXAMINATION SHEET */}
           {activePaper && (
-            <div className="ledger-card p-4 sm:p-6 overflow-x-auto print:border-0 print:p-0 print:bg-white">
-              <div className="flex justify-center">
-                <div
-                  className="a4-paper-sheet rounded-sm font-khmer-body"
+            <div className="paper-stage print:p-0 print:bg-transparent">
+              <div className="print-area" style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+                <article
+                  className="paper font-khmer-body"
                   style={{ zoom: zoomScale } as React.CSSProperties}
                 >
                   {/* Official Cambodian MoEYS Printed Header */}
@@ -1059,33 +1091,42 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                     </div>
 
                     <div className="mt-4 text-center space-y-1">
-                      <h3 className="text-xl font-khmer-heading font-bold uppercase">
+                      <h1 className="font-khmer-heading uppercase">
                         វិញ្ញាសា៖ {activePaper.subjectNameKm} ({activePaper.subjectNameEn})
-                      </h3>
+                      </h1>
                       {(activePaper.examFormatLabelKm || activePaper.examFormatLabelEn) && (
                         <p className="text-xs font-semibold text-neutral-700">
-                          {language === 'km' ? activePaper.examFormatLabelKm : activePaper.examFormatLabelEn}
+                          {language === 'km'
+                            ? activePaper.examFormatLabelKm
+                            : activePaper.examFormatLabelEn}
                         </p>
                       )}
-                      <p className="text-xs font-mono">
-                        រយៈពេល៖ {activePaper.durationMinutes} នាទី · ពិន្ទុសរុប៖ {activePaper.totalPoints} ពិន្ទុ
-                      </p>
+                      <div className="paper-meta" style={{ justifyContent: 'center', marginBottom: 4 }}>
+                        <span>
+                          រយៈពេល៖ <MathText text={`$${activePaper.durationMinutes}$`} /> នាទី
+                        </span>
+                        <span>
+                          ពិន្ទុសរុប៖ <MathText text={`$${activePaper.totalPoints}$`} /> ពិន្ទុ
+                        </span>
+                      </div>
                       <p className="text-[11px] text-neutral-600">
                         Topics: <MathText text={activePaper.selectedLessonTitles.join(' · ')} />
                       </p>
                     </div>
                   </div>
 
-                  {/* KHMER ESSAY SECTION (Discussion or Explanatory) */}
+                  {/* KHMER ESSAY SECTION */}
                   {activePaper.khmerEssay && (
-                    <div className="space-y-4 mb-8 border-b-2 border-neutral-300 pb-6">
+                    <section className="space-y-4 mb-8 border-b-2 border-neutral-300 pb-6">
                       <div className="bg-neutral-100 border border-neutral-300 px-3 py-1.5 flex items-center justify-between text-sm font-khmer-heading font-bold">
                         <span>
                           {language === 'km'
                             ? activePaper.khmerEssay.essayTypeLabelKm
                             : activePaper.khmerEssay.essayTypeLabelEn}
                         </span>
-                        <span className="font-mono text-xs">{activePaper.khmerEssay.essayPoints} pts</span>
+                        <span className="font-mono text-xs">
+                          <MathText text={`$${activePaper.khmerEssay.essayPoints}$`} /> pts
+                        </span>
                       </div>
 
                       <div className="p-4 border border-neutral-300 bg-neutral-50 rounded text-sm leading-relaxed space-y-2">
@@ -1101,9 +1142,11 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                       </div>
 
                       {showAnswerKey && (
-                        <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded text-xs space-y-2 text-emerald-950">
+                        <div className="answer-key space-y-2">
                           <div className="font-bold">
-                            {language === 'km' ? 'គម្រោងតែងសេចក្ដី និងគំនិតសំខាន់ៗ៖' : 'Official Outline & Key Arguments:'}
+                            {language === 'km'
+                              ? 'គម្រោងតែងសេចក្ដី និងគំនិតសំខាន់ៗ៖'
+                              : 'Official Outline & Key Arguments:'}
                           </div>
                           <ul className="list-disc pl-5 space-y-1">
                             {(language === 'km'
@@ -1116,7 +1159,9 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                             ))}
                           </ul>
                           <div className="font-semibold pt-1">
-                            {language === 'km' ? 'ឧទាហរណ៍ និងគំនិតស្នូល៖' : 'Supporting Literature Evidence:'}
+                            {language === 'km'
+                              ? 'ឧទាហរណ៍ និងគំនិតស្នូល៖'
+                              : 'Supporting Literature Evidence:'}
                           </div>
                           <ul className="list-disc pl-5 space-y-1">
                             {(language === 'km'
@@ -1130,39 +1175,39 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                           </ul>
                         </div>
                       )}
-                    </div>
+                    </section>
                   )}
 
-                  {/* PART I: Rendered when present (English / Humanities drills) */}
+                  {/* PART I */}
                   {activePaper.part1DoubleStage.length > 0 && (
-                    <div className="space-y-5 mb-8">
-                      <div className="bg-neutral-100 border border-neutral-300 px-3 py-1.5 text-sm font-khmer-heading font-bold">
+                    <section className="space-y-5 mb-8">
+                      <h2 className="bg-neutral-100 border border-neutral-300 px-3 py-1.5 font-khmer-heading font-bold">
                         {language === 'km'
                           ? `ផ្នែកទី ១៖ សំណួរពីរដំណាក់កាល (${activePaper.part1DoubleStage.length} សំណួរ)`
                           : `Part I — ${activePaper.part1DoubleStage.length} Double-Stage Questions`}
-                      </div>
+                      </h2>
 
                       {activePaper.part1DoubleStage.map((q) => (
-                        <div key={q.id} className="border-b border-neutral-200 pb-4 space-y-2.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold font-khmer-heading">
-                              សំណួរទី {q.number} (<MathText text={q.sourceLessonTitle} />)
+                        <div key={q.id} className="exercise border-b border-neutral-200 pb-4 space-y-2">
+                          <div className="exercise-title flex items-center justify-between text-xs">
+                            <span className="font-khmer-heading">
+                              សំណួរទី <MathText text={`$${q.number}$`} /> (
+                              <MathText text={q.sourceLessonTitle} />)
                             </span>
-                            <span className="font-mono text-neutral-600">
-                              [{q.difficulty} · 2 stages · {q.points} pts]
+                            <span className="font-mono text-neutral-600 font-normal">
+                              [{q.difficulty} · 2 stages · <MathText text={`$${q.points}$`} /> pts]
                             </span>
                           </div>
                           <p className="text-sm leading-relaxed">
                             <MathText text={language === 'km' ? q.contextKm : q.contextEn} />
                           </p>
 
-                          {/* Stage A */}
                           <div className="pl-4 space-y-1">
-                            <div className="flex items-start justify-between gap-3 text-xs leading-relaxed">
-                              <p>
-                                <span className="font-bold">ក.</span>{' '}
+                            <div className="stage-line">
+                              <span className="stage-text">
+                                <b>ក.</b>{' '}
                                 <MathText text={language === 'km' ? q.stageA.promptKm : q.stageA.promptEn} />
-                              </p>
+                              </span>
                               {showAnswerKey && !examSubmitted && (
                                 <input
                                   type="checkbox"
@@ -1174,20 +1219,21 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                               )}
                             </div>
                             {showAnswerKey && (
-                              <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded">
-                                <span className="font-bold">{language === 'km' ? 'ចម្លើយ ក៖ ' : 'Key A: '}</span>
-                                <MathText text={language === 'km' ? q.stageA.explanationKm : q.stageA.explanationEn} />
-                              </p>
+                              <div className="answer-key">
+                                <b>{language === 'km' ? 'ចម្លើយ ក៖ ' : 'Key A: '}</b>
+                                <MathText
+                                  text={language === 'km' ? q.stageA.explanationKm : q.stageA.explanationEn}
+                                />
+                              </div>
                             )}
                           </div>
 
-                          {/* Stage B */}
                           <div className="pl-4 space-y-1">
-                            <div className="flex items-start justify-between gap-3 text-xs leading-relaxed">
-                              <p>
-                                <span className="font-bold">ខ.</span>{' '}
+                            <div className="stage-line">
+                              <span className="stage-text">
+                                <b>ខ.</b>{' '}
                                 <MathText text={language === 'km' ? q.stageB.promptKm : q.stageB.promptEn} />
-                              </p>
+                              </span>
                               {showAnswerKey && !examSubmitted && (
                                 <input
                                   type="checkbox"
@@ -1199,23 +1245,25 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                               )}
                             </div>
                             {showAnswerKey && (
-                              <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded">
-                                <span className="font-bold">{language === 'km' ? 'ចម្លើយ ខ៖ ' : 'Key B: '}</span>
-                                <MathText text={language === 'km' ? q.stageB.explanationKm : q.stageB.explanationEn} />
-                              </p>
+                              <div className="answer-key">
+                                <b>{language === 'km' ? 'ចម្លើយ ខ៖ ' : 'Key B: '}</b>
+                                <MathText
+                                  text={language === 'km' ? q.stageB.explanationKm : q.stageB.explanationEn}
+                                />
+                              </div>
                             )}
                           </div>
                         </div>
                       ))}
-                    </div>
+                    </section>
                   )}
 
-                  {/* PART II / MAIN EXERCISES */}
+                  {/* PART II */}
                   {activePaper.part2MultiStage.length > 0 && (
-                    <div className="space-y-5">
-                      <div className="bg-neutral-100 border border-neutral-300 px-3 py-1.5 text-sm font-khmer-heading font-bold">
+                    <section className="space-y-5">
+                      <h2 className="bg-neutral-100 border border-neutral-300 px-3 py-1.5 font-khmer-heading font-bold">
                         {activePaper.subjectId === 'math'
-                          ? 'លំហាត់គណិតវិទ្យាទាំង ៨ (៣–៤ ដំណាក់កាលក្នុងមួយលំហាត់)'
+                          ? 'លំហាត់គណិតវិទ្យាទាំង ៨ (ងាយ ≥ ២ ដំណាក់កាល · មធ្យម/ពិបាក ៣–៥ ដំណាក់កាល)'
                           : activePaper.subjectId === 'biology' ||
                             activePaper.subjectId === 'chemistry' ||
                             activePaper.subjectId === 'physics'
@@ -1223,13 +1271,13 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                           : activePaper.subjectId === 'khmer'
                           ? 'ផ្នែកសំណួរអក្សរសិល្ប៍ និងវេយ្យាករណ៍'
                           : `Part II — ${activePaper.part2MultiStage.length} Multi-Stage Exercises`}
-                      </div>
+                      </h2>
 
                       {activePaper.part2MultiStage.map((ex) => (
-                        <div key={ex.id} className="border-b border-neutral-200 pb-4 space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-bold font-khmer-heading">
-                              លំហាត់ទី {ex.number}៖{' '}
+                        <div key={ex.id} className="exercise border-b border-neutral-200 pb-4 space-y-2">
+                          <div className="exercise-title flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-khmer-heading">
+                              លំហាត់ទី <MathText text={`$${ex.number}$`} />៖{' '}
                               <MathText text={language === 'km' ? ex.titleKm : ex.titleEn} />
                             </span>
                             <div className="flex items-center gap-2">
@@ -1240,14 +1288,18 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                                   className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-85 print:hidden"
                                 >
                                   <LineChart className="w-3.5 h-3.5" />
-                                  <span>{language === 'km' ? 'បង្ហាញក្រាប (Reveal Graph)' : 'Reveal Graph'}</span>
+                                  <span>
+                                    {language === 'km' ? 'បង្ហាញក្រាប' : 'Reveal Graph'}
+                                  </span>
                                 </button>
                               )}
-                              <span className="font-mono text-neutral-600">
-                                [{ex.difficulty} · {ex.stages.length} stages · {ex.points} pts]
+                              <span className="font-mono text-neutral-600 font-normal">
+                                [{ex.difficulty} · <MathText text={`$${ex.stages.length}$`} /> stages ·{' '}
+                                <MathText text={`$${ex.points}$`} /> pts]
                               </span>
                             </div>
                           </div>
+
                           <p className="text-sm leading-relaxed">
                             <MathText text={language === 'km' ? ex.stemKm : ex.stemEn} />
                           </p>
@@ -1257,13 +1309,13 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                               const key = `${ex.id}-s${sIdx}`;
                               return (
                                 <div key={st.stageId || sIdx} className="space-y-1">
-                                  <div className="flex items-start justify-between gap-3 text-xs leading-relaxed">
-                                    <p>
-                                      <span className="font-bold">
+                                  <div className="stage-line">
+                                    <span className="stage-text">
+                                      <b>
                                         <MathText text={language === 'km' ? st.labelKm : st.labelEn} />
-                                      </span>{' '}
+                                      </b>{' '}
                                       <MathText text={language === 'km' ? st.promptKm : st.promptEn} />
-                                    </p>
+                                    </span>
                                     {showAnswerKey && !examSubmitted && (
                                       <input
                                         type="checkbox"
@@ -1275,12 +1327,12 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                                     )}
                                   </div>
                                   {showAnswerKey && (
-                                    <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded">
-                                      <span className="font-bold">
-                                        {language === 'km' ? 'ដំណោះស្រាយ៖ ' : 'Solution: '}
-                                      </span>
-                                      <MathText text={language === 'km' ? st.solutionStepKm : st.solutionStepEn} />
-                                    </p>
+                                    <div className="answer-key">
+                                      <b>{language === 'km' ? 'ដំណោះស្រាយ៖ ' : 'Solution: '}</b>
+                                      <MathText
+                                        text={language === 'km' ? st.solutionStepKm : st.solutionStepEn}
+                                      />
+                                    </div>
                                   )}
                                 </div>
                               );
@@ -1288,91 +1340,119 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                           </div>
                         </div>
                       ))}
-                    </div>
+                    </section>
                   )}
-                </div>
+
+                  <div
+                    className="paper-meta"
+                    style={{ borderTop: '1.5px solid #17171F', borderBottom: 0, marginTop: 18, paddingTop: 8 }}
+                  >
+                    <span>
+                      {language === 'km'
+                        ? 'វិហារសិក្សា · វិញ្ញាសាសាកល្បង'
+                        : 'Study Sanctuary · BACII Mock Paper'}
+                    </span>
+                    <span>{new Date().toLocaleDateString()}</span>
+                  </div>
+                </article>
               </div>
             </div>
           )}
 
-          {/* INTERACTIVE KHMER ESSAY WRITING / PASTING WORKSPACE (only for Khmer Essay Exam) */}
+          {/* INTERACTIVE KHMER ESSAY WORKSPACE */}
           {activePaper?.khmerEssay && (
-            <div className="ledger-card print:hidden">
-              <div className="ledger-header flex flex-wrap items-center justify-between gap-3">
-                <h4 className="font-khmer-heading font-bold text-base flex items-center gap-2">
-                  <PenLine className="w-4 h-4" />
+            <div className="card no-print space-y-4">
+              <div className="row between wrap gap-2">
+                <h3 className="font-khmer-heading flex items-center gap-2">
+                  <PenLine className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
                   <span>
                     {language === 'km'
                       ? 'សរសេរ ឬបិទភ្ជាប់តែងសេចក្ដីរបស់ប្អូននៅទីនេះ'
                       : 'Write or Paste Your Khmer Essay Response'}
                   </span>
-                </h4>
-                <span className="text-xs font-mono opacity-85">
-                  {khmerEssayText.trim() ? khmerEssayText.trim().split(/\s+/).length : 0}{' '}
-                  {language === 'km' ? 'ពាក្យ / កថាខណ្ឌ' : 'words'} · {khmerEssayText.length} chars
+                </h3>
+                <span className="chip mono">
+                  <MathText
+                    text={`$${khmerEssayText.trim() ? khmerEssayText.trim().split(/\s+/).length : 0}$`}
+                  />{' '}
+                  {language === 'km' ? 'ពាក្យ' : 'words'} ·{' '}
+                  <MathText text={`$${khmerEssayText.length}$`} /> chars
                 </span>
               </div>
 
-              <div className="p-5 sm:p-6 space-y-4">
-                <textarea
-                  value={khmerEssayText}
-                  onChange={(e) => setKhmerEssayText(e.target.value)}
-                  rows={8}
-                  placeholder={
-                    language === 'km'
-                      ? 'សូមសរសេរ សេចក្ដីផ្ដើម · តួសេចក្ដី · សេចក្ដីបញ្ចប់ នៅទីនេះ...'
-                      : 'Write or paste your Khmer essay here (សេចក្ដីផ្ដើម / តួសេចក្ដី / សេចក្ដីបញ្ចប់)...'
-                  }
-                  className="w-full theme-muted border rounded-2xl p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] resize-y"
-                />
+              <textarea
+                value={khmerEssayText}
+                onChange={(e) => setKhmerEssayText(e.target.value)}
+                rows={8}
+                placeholder={
+                  language === 'km'
+                    ? 'សូមសរសេរ សេចក្ដីផ្ដើម · តួសេចក្ដី · សេចក្ដីបញ្ចប់ នៅទីនេះ...'
+                    : 'Write or paste your Khmer essay here (សេចក្ដីផ្ដើម / តួសេចក្ដី / សេចក្ដីបញ្ចប់)...'
+                }
+                className="essay-textarea-dark"
+              />
 
-                {essayGradeError && (
-                  <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
-                    {essayGradeError}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void handleEvaluateKhmerEssay()}
-                    disabled={isGradingEssay || khmerEssayText.trim().length < 25}
-                    className="px-4 py-2.5 rounded-2xl theme-accent-bg text-white text-xs font-semibold flex items-center gap-2 disabled:opacity-50 shadow-xs"
-                  >
-                    {isGradingEssay ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{language === 'km' ? 'កំពុងកែ និងវាយតម្លៃ...' : 'Evaluating Essay...'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        <span>
-                          {language === 'km' ? 'វាយតម្លៃតែងសេចក្ដីដោយ AI' : 'Evaluate Essay with AI Rubric'}
-                        </span>
-                      </>
-                    )}
-                  </button>
+              {essayGradeError && (
+                <div
+                  className="dim-message"
+                  role="alert"
+                  style={{ background: 'rgba(234,33,67,0.12)', color: 'var(--ink)' }}
+                >
+                  <AlertCircle className="w-4 h-4" style={{ color: '#EA2143' }} />
+                  <span>{essayGradeError}</span>
                 </div>
+              )}
 
-                {essayEvaluation && (
-                  <div className="ledger-card border border-[var(--accent-primary)]/40 p-4 space-y-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-khmer-heading font-bold text-sm theme-accent-text">
-                      {language === 'km'
-                        ? `ពិន្ទុណែនាំសម្រាប់ផ្នែកតែងសេចក្ដី៖ ${essayEvaluation.suggestedScore} / ${essayEvaluation.maxPoints}`
-                        : `Suggested Essay Score: ${essayEvaluation.suggestedScore} / ${essayEvaluation.maxPoints}`}
-                    </span>
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() => void handleEvaluateKhmerEssay()}
+                  disabled={isGradingEssay || khmerEssayText.trim().length < 25}
+                  className="btn btn-accent"
+                >
+                  {isGradingEssay ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{language === 'km' ? 'កំពុងកែ និងវាយតម្លៃ...' : 'Evaluating Essay...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>
+                        {language === 'km'
+                          ? 'វាយតម្លៃតែងសេចក្ដីដោយ AI'
+                          : 'Evaluate Essay with AI Rubric'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {essayEvaluation && (
+                <div className="card space-y-3" style={{ borderColor: 'var(--accent)' }}>
+                  <div className="row between wrap">
+                    <strong className="font-khmer-heading" style={{ color: 'var(--accent-text)' }}>
+                      {language === 'km' ? 'ពិន្ទុណែនាំសម្រាប់តែងសេចក្ដី៖ ' : 'Suggested Essay Score: '}
+                      <MathText
+                        text={`$${essayEvaluation.suggestedScore}/${essayEvaluation.maxPoints}$`}
+                      />
+                    </strong>
                   </div>
-                  <p className="leading-relaxed">
-                    <MathText text={language === 'km' ? essayEvaluation.feedbackKm : essayEvaluation.feedbackEn} />
+                  <p className="small leading-relaxed">
+                    <MathText
+                      text={
+                        language === 'km'
+                          ? essayEvaluation.feedbackKm
+                          : essayEvaluation.feedbackEn
+                      }
+                    />
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <div className="font-bold text-emerald-700 dark:text-emerald-300 mb-1">
+                      <div className="small font-bold mb-1" style={{ color: '#07CA6B' }}>
                         {language === 'km' ? 'ចំណុចខ្លាំង៖' : 'Strengths:'}
                       </div>
-                      <ul className="list-disc pl-4 space-y-0.5 theme-text-muted">
+                      <ul className="list-disc pl-4 space-y-1 small muted">
                         {essayEvaluation.strengthsKm.map((s, i) => (
                           <li key={i}>
                             <MathText text={s} />
@@ -1381,10 +1461,10 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                       </ul>
                     </div>
                     <div>
-                      <div className="font-bold text-amber-700 dark:text-amber-300 mb-1">
+                      <div className="small font-bold mb-1" style={{ color: 'var(--accent-text)' }}>
                         {language === 'km' ? 'គួរពង្រឹងបន្ថែម៖' : 'To Improve:'}
                       </div>
-                      <ul className="list-disc pl-4 space-y-0.5 theme-text-muted">
+                      <ul className="list-disc pl-4 space-y-1 small muted">
                         {essayEvaluation.improvementsKm.map((s, i) => (
                           <li key={i}>
                             <MathText text={s} />
@@ -1395,7 +1475,6 @@ export const ExamTab: React.FC<Props> = ({ onNavigateTab }) => {
                   </div>
                 </div>
               )}
-              </div>
             </div>
           )}
         </div>
